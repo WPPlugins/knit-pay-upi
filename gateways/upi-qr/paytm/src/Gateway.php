@@ -53,6 +53,8 @@ class Gateway extends UPI_Gateway {
 				'transaction_id' => $payment->get_transaction_id(),
 			];
 
+			\KnitPayPro::check_knit_pay_pro_setup();
+
 			$response = Http::post(
 				\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
 				[
@@ -68,20 +70,16 @@ class Gateway extends UPI_Gateway {
 			
 			$result = $response->json();
 			
-			if ( '200' !== (string) $response->status() ) {
+			if ( '403' === (string) $response->status() ) {
+				$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
+				throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
+			} elseif ( '200' !== (string) $response->status() ) {
 				throw new Exception( 'RapidAPI Error: ' . $result->message );
-				/*
-				$payment->add_note( 'RapidAPI Error: ' . $result->message );
-
-				// Error Occured, retry after some time.
-				return $this->schedule_next_retry( $payment );*/
 			}
 
 			$payment->set_meta( 'paytm_data', $result->data->paytm_data );
 			$payment->set_meta( 'kpp_charge_id', $result->id );
 		} catch ( Exception $e ) {
-			// Error Occured, retry after some time.
-			// return $this->schedule_next_retry( $payment );
 			throw new Exception( $e->getMessage() );
 		}
 	}
@@ -99,7 +97,7 @@ class Gateway extends UPI_Gateway {
 
 		if ( filter_has_var( INPUT_GET, 'status' ) ) {
 			$payment_status = sanitize_text_field( $_GET['status'] );
-			if ( 'Expired' !== sanitize_text_field( $_GET['status'] ) ) {
+			if ( 'Expired' !== $payment_status ) {
 				return;
 			}
 			$payment->set_status( $payment_status );
