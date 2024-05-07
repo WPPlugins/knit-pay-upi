@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.1.1.0
+ * Version: 1.2.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Requires Plugins: knit-pay, knit-pay-pro
@@ -66,8 +66,12 @@ class KnitPayUPI_Setup {
 		add_filter( 'pronamic_pay_gateways', [ $this, 'update_gateways' ] );
 	}
 	
-	public function update_gateways( $gateways ) {                     
+	public function update_gateways( $gateways ) {
+		// Paytm for Business QR.
 		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\Paytm\Integration();
+
+		// PhonePe Business QR.
+		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\PhonePe\Integration();
 
 		// Return gateways.
 		return $gateways;

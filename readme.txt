@@ -1,10 +1,10 @@
-=== Knit Pay UPI - Paytm for Business ===
+=== Knit Pay UPI - Paytm for Business, PhonePe Business ===
 Contributors: knitpay, GautamMKGarg
 Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 6.5
 Requires PHP: 8.0
-Stable tag: 1.1.1.0
+Stable tag: 1.2.0.0
 License: GPL-3.0-or-later
 
 == Description ==
@@ -20,7 +20,7 @@ Knit Pay UPI enables website owners to accept payments through UPI and QR code m
 ### Supported payment providers
 
 * Paytm for Business
-* PhonePe for Business (Coming soon)
+* PhonePe Business
 * HDFC SmartHub (Coming soon)
 * SBI YONO (Coming soon)
 * BharatPe (Coming soon)

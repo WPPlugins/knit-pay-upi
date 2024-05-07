@@ -26,7 +26,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'       => 'paytm-business',
-				'name'     => 'Paytm for Business',
+				'name'     => 'Paytm for Business (UPI/QR)',
 				'provider' => 'paytm-business',
 			]
 		);
@@ -44,15 +44,13 @@ class Integration extends UPI_Integration {
 
 		return $config;
 	}
-	
+
 	/**
 	 * Get settings fields.
 	 *
 	 * @return array
 	 */
-	public function get_settings_fields() {
-		$fields = [];
-
+	public function get_about_settings_fields( $fields ) {
 		// Prerequisite.
 		$fields[] = [
 			'section'  => 'general',
@@ -73,7 +71,11 @@ class Integration extends UPI_Integration {
                     </ol>';
 			},
 		];
+		
+		return $fields;
+	}
 
+	public function get_setup_settings_fields( $fields ) {
 		// MID.
 		$fields[] = [
 			'section'  => 'general',
@@ -83,25 +85,15 @@ class Integration extends UPI_Integration {
 			'classes'  => [ 'regular-text', 'code' ],
 			'required' => true,
 		];
-
-		$fields = array_merge( $fields, parent::get_settings_fields() );
-
+		
+		$fields = parent::get_setup_settings_fields( $fields );
+		
 		unset( $fields['payment_instruction'] );
 		unset( $fields['mobile_payment_instruction'] );
 		unset( $fields['payment_success_status'] );
 		unset( $fields['transaction_id_field'] );
 		unset( $fields['hide_mobile_qr'] );
 		unset( $fields['hide_pay_button'] );
-
-		return $fields;
-	}
-
-	/**
-	 * Get settings fields.
-	 *
-	 * @return array
-	 */
-	public function get_about_settings_fields( $fields ) {
 		
 		return $fields;
 	}
