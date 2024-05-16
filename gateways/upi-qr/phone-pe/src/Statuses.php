@@ -30,7 +30,7 @@ class Statuses {
 				return Core_Statuses::SUCCESS;
 				
 			case self::FAILED:
-				return Core_Statuses::FAILED;
+				return Core_Statuses::FAILURE;
 
 			default:
 				return Core_Statuses::OPEN;
