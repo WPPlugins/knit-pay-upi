@@ -178,9 +178,9 @@ class Integration extends UPI_Integration {
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_fingerprint', $fingerprint );
 		}
 
-		if ( '' === $config->phone_number ) {
-			$phone_number = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_phone_number'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_phone_number'] ) : '';
-			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_phone_number', $phone_number );
+		$new_phone_number = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_phone_number'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_phone_number'] ) : '';
+		if ( $new_phone_number !== $config->phone_number ) {
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_phone_number', $new_phone_number );
 		}
 		
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) : '';

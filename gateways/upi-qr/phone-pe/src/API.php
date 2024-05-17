@@ -84,6 +84,8 @@ class API {
 					]
 				)
 			);
+		} elseif ( property_exists( $result, 'errors' ) ) {
+			throw new Exception( reset( $result->errors ) );
 		}
 		
 		throw new Exception( 'Something went wrong. Please try again later.' );
