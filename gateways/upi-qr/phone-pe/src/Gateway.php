@@ -47,13 +47,17 @@ class Gateway extends UPI_Gateway {
 		
 		try {
 			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] = [
-				'phonepe_type'   => 'status',
-				'transaction_id' => $payment->get_transaction_id(),
-			];
-			
+			$knit_pay_upi_data['data'] =
+			wp_parse_args(
+				$knit_pay_upi_data['data'],
+				[
+					'phonepe_type'   => 'status',
+					'transaction_id' => $payment->get_transaction_id(),
+				]
+			);
+
 			$result = $this->api->get_rapid_api_cs( $knit_pay_upi_data, true );
-			
+
 			$payment->set_meta( 'phonepe_status_cs', $result->data->phonepe_data );
 			$payment->set_meta( 'kpp_charge_id', $result->id );
 		} catch ( Exception $e ) {
@@ -72,13 +76,12 @@ class Gateway extends UPI_Gateway {
 			return;
 		}
 
-		if ( filter_has_var( INPUT_GET, 'status' ) ) {
-			$payment_status = sanitize_text_field( $_GET['status'] );
-			if ( 'Expired' !== sanitize_text_field( $_GET['status'] ) ) {
+		if ( array_key_exists( 'status', $_REQUEST ) ) {
+			$payment_status = sanitize_text_field( $_REQUEST['status'] );
+			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
+				$payment->set_status( $payment_status );
 				return;
 			}
-			$payment->set_status( $payment_status );
-			return;
 		}
 
 		if ( '' === $this->config->refresh_token ) {
@@ -116,12 +119,14 @@ class Gateway extends UPI_Gateway {
 			
 			if ( Statuses::COMPLETED === $transaction_data->paymentState ) {
 				$payment->set_transaction_id( $transaction_data->transactionId );
+			} else {
+				$this->expire_old_upi_payment( $payment );
 			}
 			
 			$payment->set_status( Statuses::transform( $transaction_data->paymentState ) );
 			$payment->add_note( '<strong>PhonePe Response:</strong><br><pre>' . print_r( $transaction_data, true ) . '</pre><br>' );
 		} else {
-			// TODO expire after 15 minutes
+			$this->expire_old_upi_payment( $payment );
 		}
 	}
 }

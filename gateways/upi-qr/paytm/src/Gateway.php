@@ -48,10 +48,13 @@ class Gateway extends UPI_Gateway {
 		
 		try {
 			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] = [
-				'mid'            => $this->config->mid,
-				'transaction_id' => $payment->get_transaction_id(),
-			];
+			$knit_pay_upi_data['data'] = wp_parse_args(
+				$knit_pay_upi_data['data'],
+				[
+					'mid'            => $this->config->mid,
+					'transaction_id' => $payment->get_transaction_id(),
+				]
+			);
 
 			\KnitPayPro::check_knit_pay_pro_setup();
 
@@ -95,13 +98,12 @@ class Gateway extends UPI_Gateway {
 			return;
 		}
 
-		if ( filter_has_var( INPUT_GET, 'status' ) ) {
-			$payment_status = sanitize_text_field( $_GET['status'] );
-			if ( 'Expired' !== $payment_status ) {
+		if ( array_key_exists( 'status', $_REQUEST ) ) {
+			$payment_status = sanitize_text_field( $_REQUEST['status'] );
+			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
+				$payment->set_status( $payment_status );
 				return;
 			}
-			$payment->set_status( $payment_status );
-			return;
 		}
 
 		$order_status = API::get_order_status( $payment->get_meta( 'paytm_data' ) );
@@ -117,7 +119,7 @@ class Gateway extends UPI_Gateway {
 			$payment->set_status( Core_Statuses::SUCCESS );
 			$payment->add_note( '<strong>Paytm Response:</strong><br><pre>' . print_r( $order_status, true ) . '</pre><br>' );
 		} else {
-			// TODO expire after 15 minutes
+			$this->expire_old_upi_payment( $payment );
 		}
 	}
 }

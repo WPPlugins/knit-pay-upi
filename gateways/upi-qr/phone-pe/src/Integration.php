@@ -233,6 +233,7 @@ class Integration extends UPI_Integration {
 		                  role="button" style="font-size: 21px;float: right;margin-right: 50px;">Click to Send OTP</a>';
 		
 		printf( '<br>Enter 10 digit Phone number registered at PhonePe Business.' );
+		printf( '<br>TThis number must be registered at the PhonePe Business Mobile App.' );
 	}
 	
 	/**

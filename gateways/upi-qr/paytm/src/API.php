@@ -13,9 +13,14 @@ use Exception;
  * @since   1.0.0
  */
 class API {
+	const CONNECTION_TIMEOUT = 10;
+
 	public static function get_order_status( $data ) {
 		$response = wp_remote_get(
-			'https://securegw.paytm.in/order/status?' . $data
+			'https://securegw.paytm.in/order/status?' . $data,
+			[
+				'timeout' => self::CONNECTION_TIMEOUT,
+			]
 		);
 		$result   = wp_remote_retrieve_body( $response );
 
