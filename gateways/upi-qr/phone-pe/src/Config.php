@@ -20,6 +20,8 @@ class Config extends Config_UPIQR {
 	public $device_fingerprint;
 	public $fingerprint;
 	public $phone_number;
+	public $user_group_id;
+	public $group_value;
 	
 	public $config_id;
 	

@@ -2,9 +2,10 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
+use KnitPay\Utils;
 use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
-use KnitPay\Utils;
+use Exception;
 
 /**
  * Title: PhonePe Business Integration
@@ -88,6 +89,24 @@ class Integration extends UPI_Integration {
 		}
 		
 		if ( ! isset( $this->config ) || '' !== $this->config->refresh_token ) {
+			try {
+				$api             = new API( $this->config );
+				$group_info_list = $api->get_group_info_list();
+				$account_array   = [];
+				foreach ( $group_info_list as $key => $value ) {
+					$account_array[ $value->userGroupNamespace->groupValue ] = $value->merchantName . " ({$value->userGroupNamespace->groupValue})";
+				}
+				$fields[] = [
+					'section'  => 'general',
+					'meta_key' => '_pronamic_gateway_upi_qr_phonepe_group_value',
+					'title'    => __( 'Group Value', 'knit-pay-upi' ),
+					'type'     => 'select',
+					'options'  => $account_array,
+				];
+			} catch ( Exception $e ) {
+
+			}
+
 			// TODO Show logout button
 			return $fields;
 		}
@@ -132,6 +151,8 @@ class Integration extends UPI_Integration {
 		$config->device_fingerprint = $this->get_meta( $post_id, 'upi_qr_phonepe_device_fingerprint' );
 		$config->fingerprint        = $this->get_meta( $post_id, 'upi_qr_phonepe_fingerprint' );
 		$config->phone_number       = $this->get_meta( $post_id, 'upi_qr_phonepe_phone_number' );
+		$config->user_group_id      = $this->get_meta( $post_id, 'upi_qr_phonepe_user_group_id' );
+		$config->group_value        = $this->get_meta( $post_id, 'upi_qr_phonepe_group_value' );
 		
 		$config->config_id = $post_id;
 		
@@ -158,6 +179,7 @@ class Integration extends UPI_Integration {
 		parent::save_post( $config_id );
 		
 		$config = $this->get_config( $config_id );
+		$api    = new API( $config );
 		
 		if ( '' === $config->device_fingerprint ) {
 			$mom = self::generate_random_string( 16 );
@@ -179,33 +201,92 @@ class Integration extends UPI_Integration {
 		}
 
 		$new_phone_number = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_phone_number'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_phone_number'] ) : '';
-		if ( $new_phone_number !== $config->phone_number ) {
+		if ( $new_phone_number !== $config->phone_number && '' !== $new_phone_number ) {
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_phone_number', $new_phone_number );
 		}
 		
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) : '';
 		if ( '' !== $otp ) {
-			$api        = new API( $config );
-			$token_data = $api->login( $otp );
+			try {
+				 $token_data = $api->login( $otp );
+			} catch ( Exception $e ) {
+				echo $e->getMessage();
+				exit;
+			}
 			
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token', $token_data->refreshToken );
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_token', $token_data->token );
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at', $token_data->expiresAt - 900 );
 			delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_otp' );
+
+			// Setup First Group/Account during login.
+			$this->update_group( $config_id );
 			return;
 		}
 		
 		if ( '' === $config->refresh_token ) {
-			$config          = $this->get_config( $config_id );
-			$api             = new API( $config );
-			$send_otp_result = $api->send_otp();
+			$config = $this->get_config( $config_id );
+			try {
+				$send_otp_result = $api->send_otp();
+			} catch ( Exception $e ) {
+				echo $e->getMessage();
+				exit;
+			}
 			if ( $send_otp_result->success ) {
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_token', $send_otp_result->data->token );
 			}
 			return;
 		}
+
+		// Update Group/Account if changed by admin.
+		$this->update_group( $config_id );
 	}
-	
+
+	// Update PhonePe Group/Account
+	private function update_group( $config_id ) {
+		$config = $this->get_config( $config_id );
+
+		$new_group_value = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_group_value'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_group_value'] ) : '';
+		if ( '' !== $config->group_value && $new_group_value === $config->group_value ) {
+			return;
+		}
+
+		try {
+			$api             = new API( $config );
+			$group_info_list = $api->get_group_info_list();
+		} catch ( Exception $e ) {
+			echo $e->getMessage();
+			exit;
+		}
+		foreach ( $group_info_list as $value ) {
+			if ( '' === $config->group_value || $value->userGroupNamespace->groupValue === $new_group_value ) {
+				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_user_group_id', $value->userGroupNamespace->userRole->userGroupId );
+				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_group_value', $value->userGroupNamespace->groupValue );
+				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $value->merchantName );
+
+				// Update session if group is changed.
+				$this->update_session( $config_id );
+			}
+		}
+	}
+
+	private function update_session( $config_id ) {
+		$config = $this->get_config( $config_id );
+
+		try {
+			$new_api            = new API( $config );
+			$session_token_data = $new_api->update_session();
+		} catch ( Exception $e ) {
+			echo $e->getMessage();
+			exit;
+		}
+
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token', $session_token_data->refreshToken );
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_token', $session_token_data->token );
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at', $session_token_data->expiresAt - 900 );
+		return;
+	}
+
 	/**
 	 * Field Enabled Payment Methods.
 	 *

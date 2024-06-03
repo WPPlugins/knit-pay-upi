@@ -31,6 +31,7 @@ class Gateway extends UPI_Gateway {
 		
 		$this->api = new API( $config );
 		
+		$this->config = $config;
 		parent::__construct( $config );
 	}
 	
@@ -51,8 +52,9 @@ class Gateway extends UPI_Gateway {
 			wp_parse_args(
 				$knit_pay_upi_data['data'],
 				[
-					'phonepe_type'   => 'status',
-					'transaction_id' => $payment->get_transaction_id(),
+					'phonepe_type'     => 'status',
+					'transaction_id'   => $payment->get_transaction_id(),
+					'current_user_mid' => $this->config->group_value,
 				]
 			);
 
@@ -98,6 +100,8 @@ class Gateway extends UPI_Gateway {
 					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token' );
 					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_token' );
 					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at' );
+					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_user_group_id' );
+					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_group_value' );
 				}
 				throw $e;
 			}
