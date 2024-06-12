@@ -179,7 +179,6 @@ class Integration extends UPI_Integration {
 		parent::save_post( $config_id );
 		
 		$config = $this->get_config( $config_id );
-		$api    = new API( $config );
 		
 		if ( '' === $config->device_fingerprint ) {
 			$mom = self::generate_random_string( 16 );
@@ -208,7 +207,8 @@ class Integration extends UPI_Integration {
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) : '';
 		if ( '' !== $otp ) {
 			try {
-				 $token_data = $api->login( $otp );
+				$api        = new API( $config );
+				$token_data = $api->login( $otp );
 			} catch ( Exception $e ) {
 				echo $e->getMessage();
 				exit;
@@ -227,6 +227,7 @@ class Integration extends UPI_Integration {
 		if ( '' === $config->refresh_token ) {
 			$config = $this->get_config( $config_id );
 			try {
+				$api             = new API( $config );
 				$send_otp_result = $api->send_otp();
 			} catch ( Exception $e ) {
 				echo $e->getMessage();

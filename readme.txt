@@ -1,10 +1,10 @@
-=== Knit Pay UPI - Paytm for Business, PhonePe Business ===
+=== Knit Pay UPI - Paytm for Business, PhonePe Business, BharatPe ===
 Contributors: knitpay, GautamMKGarg
 Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 6.5
 Requires PHP: 8.0
-Stable tag: 1.2.3.0
+Stable tag: 1.3.0.0
 License: GPL-3.0-or-later
 
 == Description ==
@@ -21,16 +21,50 @@ Knit Pay UPI enables website owners to accept payments through UPI and QR code m
 
 * Paytm for Business
 * PhonePe Business
+* BharatPe
 * HDFC SmartHub (Coming soon)
 * SBI YONO (Coming soon)
-* BharatPe (Coming soon)
 
 ### Supported WordPress plugins
 
 * AWP Classifieds Plugin (AWPCP)
-* WooCommerce
-* GiveWP
-* WP Travel Engine
+* Bookly Pro
+* [CampTix by WordCamp (Free)](https://github.com/WordPress/wordcamp.org/tree/production/public_html/wp-content/plugins/camptix)
+* Charitable
+* Client Invoicing by Sprout Invoices
+* Contact Form 7
+* Easy Digital Downloads (EDD)
+* Events Manager Pro
+* Formidable Forms
+* FreelanceEngine by EngineThemes
+* GiveWP | Give
+* Gravity Forms
+* Hotel Booking Lite By MotoPress
+* Indeed Ultimate Membership Pro by azzaroco
+* LatePoint
+* LearnDash
+* LearnPress
+* LifterLMS
+* MemberPress
+* MicrojobEngine by Engine Themes
+* myCRED - buyCRED Addon
+* Ninja Forms
+* Orderbox/LogicBoxes/ResellerClub
+* Paid Memberships Pro | PMPro
+* Payment Buttons in Gutenberg blocks and Elementor
+* Payment Links
+* ProfilePress
+* Registrations for The Events Calendar Pro
+* Restrict Content Pro
+* RestroPress
+* Tickera
+* Travel Tour Booking by GoodLayers | TourMaster
+* VikBooking
+* WooCommerce and WooCommerce Blocks
+* WP Travel
+* WP Travel Engine 
+* WPAdverts - Classifieds Plugin
+* WPForms
 * and many more.
 
 ### Pricing
