@@ -24,9 +24,10 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'       => 'bharat-pe',
-				'name'     => 'BharatPe (UPI/QR)',
-				'provider' => 'bharat-pe',
+				'id'          => 'bharat-pe',
+				'name'        => 'BharatPe (UPI/QR)',
+				'product_url' => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
+				'provider'    => 'bharat-pe',
 			]
 		);
 
@@ -67,6 +68,16 @@ class Integration extends UPI_Integration {
 	public function get_about_settings_fields( $fields ) {
 		$fields = $this->get_pro_about_settings_fields( $fields );
 		
+		// Terms and Conditions.
+		$fields[] = [
+			'section'  => 'general',
+			'type'     => 'custom',
+			'title'    => 'BharatPe Terms and Conditions',
+			'callback' => function () {
+				echo 'Use this integration only if you have read and agree with the Terms and Conditions of BharatPe.';
+			},
+		];
+
 		// Steps to Integrate.
 		$fields[] = [
 			'section'  => 'general',
@@ -110,6 +121,20 @@ class Integration extends UPI_Integration {
 			'required' => true,
 		];
 		
+		// WP Cron URL.
+		$fields[] = [
+			'section'  => 'general',
+			'title'    => \__( 'WP Cron URL', 'knit-pay-upi' ),
+			'type'     => 'text',
+			'classes'  => [ 'large-text', 'code' ],
+			'value'    => site_url( 'wp-cron.php' ),
+			'readonly' => true,
+			'callback' => function () {
+				echo 'We recommend you set up WP Cron at least twice every hour to avoid session timeout. Refer to below link for more details.<br>
+                <a target="_blank" href="https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/">https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/</a>';
+			},
+		];
+
 		// Callback URL.
 		$config_id = Utils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {

@@ -27,9 +27,10 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'       => 'phonepe-business',
-				'name'     => 'PhonePe Business (UPI/QR)',
-				'provider' => 'phonepe-business',
+				'id'          => 'phonepe-business',
+				'name'        => 'PhonePe Business (UPI/QR)',
+				'product_url' => 'https://play.google.com/store/apps/details?id=com.phonepe.app.business',
+				'provider'    => 'phonepe-business',
 			]
 		);
 		
@@ -42,24 +43,15 @@ class Integration extends UPI_Integration {
 	 * @return array
 	 */
 	public function get_about_settings_fields( $fields ) {
-		// Prerequisite.
+		$fields = $this->get_pro_about_settings_fields( $fields );
+
+		// Terms and Conditions.
 		$fields[] = [
 			'section'  => 'general',
 			'type'     => 'custom',
-			'title'    => 'Prerequisite',
+			'title'    => 'PhonePe Business Terms and Conditions',
 			'callback' => function () {
-				$knit_pay_pro_setup_url = admin_url( 'admin.php?page=knit_pay_pro_setup_page' );
-				$link                   = '<a target="_blank" href="' . $knit_pay_pro_setup_url . '">' . __( 'Knit Pay >> Knit Pay Pro Setup', 'knit-pay-upi' ) . '</a>';
-				$message                = sprintf( __( 'Please visit the %s page to configure "Knit Pay - Pro".', 'knit-pay-upi' ), $link );
-			
-				echo '<ol><li>We rely on the third-party service provider RapidAPI for the setup of Knit Pay UPI. RapidAPI will charge you based on your monthly usage.</li>
-                    	<li>Choose a plan that suits your usage. Each plan includes a certain
-                    		number of free transactions. If you exceed the transaction quota,
-                    		additional charges will apply for receiving extra transactions. <br> <a
-                    		target="_blank"
-                    		href="https://rapidapi.com/knitpay/api/knit-pay-upi/pricing">https://rapidapi.com/knitpay/api/knit-pay-upi/pricing</a></li>
-                        <li>' . $message . '</li>
-                    </ol>';
+				echo 'Use this integration only if you have read and agree with the Terms and Conditions of PhonePe Business.';
 			},
 		];
 		
