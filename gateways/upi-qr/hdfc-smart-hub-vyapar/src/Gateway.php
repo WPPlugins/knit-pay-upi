@@ -148,7 +148,7 @@ class Gateway extends UPI_Gateway {
 			$payment->set_status( Statuses::transform( $found_transaction->status ) );
 			
 			if ( Core_Statuses::OPEN !== $payment->get_status() ) {
-			    $payment->delete_meta( 'hdfc_smarthub_key' );
+				$payment->delete_meta( 'hdfc_smarthub_key' );
 				$payment->add_note( '<strong>HDFC SmartHub Response:</strong><br><pre>' . print_r( $found_transaction, true ) . '</pre><br>' );
 			}
 		} else {

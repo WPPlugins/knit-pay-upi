@@ -80,9 +80,9 @@ class API {
 		$path = '/OneAppAuth/VerifyPin';
 		
 		$data = [
-			'loginId'       => $this->phone_number,
-			'authType'      => 'mPin',
-			'mPin'          => $this->pin,
+			'loginId'  => $this->phone_number,
+			'authType' => 'mPin',
+			'mPin'     => $this->pin,
 		];
 		
 		$response = $this->hdfc_post( $path, $data, $this->encyption_key );

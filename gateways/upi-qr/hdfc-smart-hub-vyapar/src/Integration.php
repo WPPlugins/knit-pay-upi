@@ -60,6 +60,19 @@ class Integration extends UPI_Integration {
 	}
 	
 	public function get_setup_settings_fields( $fields ) {
+		if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
+			$fields[] = [
+				'section'  => 'general',
+				'type'     => 'custom',
+				'title'    => 'Incompatible',
+				'callback' => function () {
+					echo '<h1>' . __( 'Your current PHP version is incompatible with HDFC SmartHub integration. It requires PHP version 8.1 or above.' ) . '</h1>';
+				},
+			];
+			return $fields;
+		}
+
+		// TODO: ask pin if not in login logout fields.
 		// Login PIN.
 		$fields[] = [
 			'section'  => 'general',
