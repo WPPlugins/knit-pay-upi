@@ -4,7 +4,7 @@ Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 6.5
 Requires PHP: 8.0
-Stable tag: 1.3.1.0
+Stable tag: 1.4.0.0
 License: GPL-3.0-or-later
 
 == Description ==
@@ -14,15 +14,16 @@ Knit Pay UPI enables website owners to accept payments through UPI and QR code m
 ### Features
 
 - Integrates UPI for Busienss QR code on WordPress Website.
-- "Pay as you go" model for extended support
-- Requires Subscription to RapidAPI for enhanced functionality
+- "Pay as you go" model for extended support.
+- Requires Subscription to RapidAPI for enhanced functionality.
+- Knit Pay UPI is not a payment gateway. But it acts as a UPIGateway by receiving UPI payments and fetching payment status.
 
 ### Supported payment providers
 
 * Paytm for Business
 * PhonePe Business
 * BharatPe
-* HDFC SmartHub (Coming soon)
+* HDFC SmartHub Vyapar
 * SBI YONO (Coming soon)
 
 ### Supported WordPress plugins

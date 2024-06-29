@@ -57,6 +57,8 @@ class Integration extends UPI_Integration {
 		$config->hide_pay_button      = true;
 		$config->transaction_id_field = self::SHOW_REQUIRED_FIELD;
 
+		$config->config_id = $post_id;
+
 		return $config;
 	}
 

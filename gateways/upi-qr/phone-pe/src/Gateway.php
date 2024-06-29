@@ -45,7 +45,13 @@ class Gateway extends UPI_Gateway {
 	 */
 	public function start( Payment $payment ) {
 		parent::start( $payment );
-		
+
+		// Check connection.
+		if ( '' === $this->config->refresh_token ) {
+			throw new Exception( 'PhonePe for Business is not connected' );
+		}
+		$this->refresh_token();
+
 		try {
 			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
 			$knit_pay_upi_data['data'] =
@@ -91,26 +97,7 @@ class Gateway extends UPI_Gateway {
 		}
 
 		if ( time() > $this->config->expires_at ) {
-			try {
-				$token_data = $this->api->refresh_token();
-			} catch ( Exception $e ) {
-				if ( strpos( $e->getMessage(), 'Authorization failed' ) !== false ) {
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_device_fingerprint' );
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_fingerprint' );
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token' );
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_token' );
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at' );
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_user_group_id' );
-					delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_group_value' );
-				}
-				throw $e;
-			}
-
-			if ( $this->config->refresh_token !== $token_data->refreshToken ) {
-				update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token', $token_data->refreshToken );
-				update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_token', $token_data->token );
-				update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at', $token_data->expiresAt - 900 );
-			}
+			$this->refresh_token();
 		}
 
 		$transaction_data = $this->api->get_transaction_details( $payment->get_transaction_id(), $payment->get_meta( 'phonepe_status_cs' ) );
@@ -131,6 +118,32 @@ class Gateway extends UPI_Gateway {
 			$payment->add_note( '<strong>PhonePe Response:</strong><br><pre>' . print_r( $transaction_data, true ) . '</pre><br>' );
 		} else {
 			$this->expire_old_upi_payment( $payment );
+		}
+	}
+
+	private function refresh_token() {
+		try {
+			$token_data = $this->api->refresh_token();
+		} catch ( Exception $e ) {
+			if ( false !== strpos( $e->getMessage(), 'Authorization failed' ) ) {
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_device_fingerprint' );
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_fingerprint' );
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token' );
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_token' );
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at' );
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_user_group_id' );
+				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_group_value' );
+			}
+
+			// TODO send warning email to WordPress Admin.
+
+			throw $e;
+		}
+
+		if ( $this->config->refresh_token !== $token_data->refreshToken ) {
+			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token', $token_data->refreshToken );
+			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_token', $token_data->token );
+			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_expires_at', $token_data->expiresAt - 900 );
 		}
 	}
 }

@@ -15,4 +15,5 @@ use KnitPay\Gateways\UpiQR\Config as Config_UPIQR;
 class Config extends Config_UPIQR {
 	public $merchant_id;
 	public $token;
+	public $config_id;
 }

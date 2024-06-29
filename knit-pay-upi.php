@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.3.1.0
+ * Version: 1.4.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Requires Plugins: knit-pay
@@ -33,6 +33,11 @@ if ( ! defined( 'KNIT_PAY_UPI' ) ) {
 define( 'KNIT_PAY_UPI_RAPIDAPI_BASE_URL', 'https://knit-pay-upi.p.rapidapi.com/' );
 define( 'KNIT_PAY_UPI_RAPIDAPI_HOST', 'knit-pay-upi.p.rapidapi.com' );
 define( 'KNIT_PAY_UPI_DIR', plugin_dir_path( __FILE__ ) );
+
+/**
+ * Autoload.
+ */
+require_once __DIR__ . '/vendor/autoload_packages.php';
 
 add_action( 'plugins_loaded', 'knit_pay_upi_dependency_check', -10 );
 function knit_pay_upi_dependency_check() {
@@ -75,6 +80,11 @@ class KnitPayUPI_Setup {
 
 		// PhonePe Business QR.
 		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\PhonePe\Integration();
+
+		// HDFC SmartHub Vyapar.
+		if ( version_compare( KNITPAY_VERSION, '8.87.8.0', '>' ) ) {
+			$gateways[] = new \KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar\Integration();
+		}
 
 		// Return gateways.
 		return $gateways;

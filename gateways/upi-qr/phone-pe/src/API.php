@@ -297,7 +297,7 @@ class API {
 		} elseif ( ! property_exists( $result, 'success' ) ) {
 			throw new Exception( 'Something went wrong. Please try again later.' );
 		}
-		
+
 		if ( $result->success ) {
 			return $result->data;
 		} else {
@@ -312,16 +312,6 @@ class API {
 			'x-device-fingerprint' => $this->device_fingerprint,
 			'fingerprint'          => $this->fingerprint,
 			'content-type'         => 'application/json',
-
-			'x-merchant-id: PHONEPEBUSINESS',
-			'x-source-type: PB_APP',
-			'x-source-platform: ANDROID',
-			'x-source-locale: en',
-			'x-source-version: 1290004046',
-			'x-app-version: 0.4.46',
-			'content-type: application/json; charset=utf-8',
-			'accept-encoding: gzip',
-			'user-agent: okhttp/3.12.13',
 		];
 	}
 	

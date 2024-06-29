@@ -53,6 +53,9 @@ class Gateway extends UPI_Gateway {
 	public function start( Payment $payment ) {
 		parent::start( $payment );
 
+		// Check connection.
+		$this->client->get_transaction_details( get_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_connection_data', true ) );
+
 		try {
 			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
 			$knit_pay_upi_data['data'] = wp_parse_args(
@@ -132,21 +135,21 @@ class Gateway extends UPI_Gateway {
 
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 
-		$found_transacion = (object) [];
+		$found_transaction = (object) [];
 		foreach ( $transactions as $transaction ) {
 			if ( $payment->get_transaction_id() === $transaction->bankReferenceNo ) {
-				$found_transacion = $transaction;
+				$found_transaction = $transaction;
 			}
 		}
 
-		if ( property_exists( $found_transacion, 'status' ) && 'SUCCESS' === $found_transacion->status ) {
-			if ( floatval( $found_transacion->amount ) !== floatval( $payment->get_total_amount()->number_format( null, '.', '' ) ) ) {
+		if ( property_exists( $found_transaction, 'status' ) && 'SUCCESS' === $found_transaction->status ) {
+			if ( floatval( $found_transaction->amount ) !== floatval( $payment->get_total_amount()->number_format( null, '.', '' ) ) ) {
 				$payment->set_status( Core_Statuses::FAILURE );
 				return;
 			}
 
 			$payment->set_status( Core_Statuses::SUCCESS );
-			$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $found_transacion, true ) . '</pre><br>' );
+			$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $found_transaction, true ) . '</pre><br>' );
 		} else {
 			$this->expire_old_upi_payment( $payment );
 		}
