@@ -54,7 +54,134 @@ class Integration extends UPI_Integration {
 				echo 'Use this integration only if you have read and agree with the Terms and Conditions of PhonePe Business.';
 			},
 		];
-		
+
+		// Integration Steps.
+		$fields[] = [
+			'section'  => 'general',
+			'type'     => 'custom',
+			'title'    => 'Steps to create Supervisor Account',
+			'callback' => function () {
+				echo '
+                <style>
+                /* Container and row styling */
+                .knitpay-phonepe-admin-card {
+                    padding: 20px;
+                    background-color: #ffffff;
+                    border: 1px solid #e0e0e0;
+                    border-radius: 4px;
+                }
+
+                .knitpay-phonepe-admin-row {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: space-around;
+                    margin-bottom: 20px;
+                }
+
+                /* Column styling */
+                .knitpay-phonepe-admin-col {
+                    flex: 1 1 200px;
+                    max-width: 250px;
+                    margin: 10px;
+                    text-align: center;
+                }
+
+                /* Image styling */
+                .knitpay-phonepe-admin-col img {
+                    max-width: 100%;
+                    height: auto;
+                    border-radius: 4px;
+                }
+
+                /* Text styling */
+                .knitpay-phonepe-admin-text {
+                    margin-top: 15px;
+                    color: #6c757d;
+                    font-size: 14px;
+                }
+
+                .knitpay-phonepe-admin-text a {
+                    font-weight: 500;
+                    color: #007bff;
+                    text-decoration: none;
+                }
+
+                .knitpay-phonepe-admin-text a:hover {
+                    text-decoration: underline;
+                }
+
+                /* Alert box styling */
+                .knitpay-phonepe-admin-alert {
+                    display: flex;
+                    align-items: center;
+                    padding: 15px;
+                    background-color: #d4edda;
+                    border-color: #c3e6cb;
+                    border-radius: 4px;
+                    color: #155724;
+                    margin-top: 20px;
+                }
+
+                .knitpay-phonepe-admin-alert svg {
+                    margin-right: 10px;
+                }
+                </style>
+                ';
+
+				$steps = [
+					[
+						'image'       => 'phone-pe/src/images/step-0.jpg',
+						'description' => 'Download <a href="https://play.google.com/store/apps/details?id=com.phonepe.app.business" target="_blank">PhonePe Business App</a> on Play Store. Login or create an account in PhonePe Business App.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-1.jpg',
+						'description' => 'Select the "Manage Staff" option.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-2.jpg',
+						'description' => 'Now click on the "+" button.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-3.jpg',
+						'description' => 'Select or enter the phone number which is not registered in the PhonePe Business App.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-4.jpg',
+						'description' => 'Enter the phone number and select "Supervisor" as the user role. Now click on the "ADD USER" button.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-5.jpg',
+						'description' => 'Logout from PhonePe Business App. Now enter the supervisor phone number and log in to the app.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-6.jpg',
+						'description' => 'Accept as a supervisor role.',
+					],
+					[
+						'image'       => 'phone-pe/src/images/step-7.jpg',
+						'description' => 'Supervisor account created successfully. Now logout the supervisor account from the app.',
+					],
+				];
+
+				echo '<div class="knitpay-phonepe-admin-card">
+                    <div class="knitpay-phonepe-admin-row">';
+
+				foreach ( $steps as $key => $value ) {
+					echo '<div class="knitpay-phonepe-admin-col">
+                            <img src="' . KNIT_PAY_UPI_URL . '/gateways/upi-qr/' . $value['image'] . '" alt="">
+                            <p class="knitpay-phonepe-admin-text">' . $key + 1 . '. ' . $value['description'] . '</p>
+                        </div>';
+				}
+
+				echo '</div>
+                    <div class="knitpay-phonepe-admin-alert">
+                        <span class="dashicons dashicons-admin-users" style="margin-right: 8px;"></span>
+                        <p>Use this PhonePe Business supervisor account to accept payments at Knit Pay. Please don\'t use this account on your phone else it will get logout from Knit Pay.</p>
+                    </div>
+                </div>';
+			},
+		];
+
 		return $fields;
 	}
 	
@@ -287,27 +414,33 @@ class Integration extends UPI_Integration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$classes = [
-			'pronamic-pay-form-control',
-		];
-		
 		$config_id = (int) \get_the_ID();
 		
-		$attributes['id']    = '_pronamic_gateway_upi_qr_phonepe_phone_number';
-		$attributes['name']  = $attributes['id'];
-		$attributes['type']  = 'tel';
-		$attributes['class'] = implode( ' ', $classes );
-		$attributes['value'] = $this->get_meta( $config_id, 'upi_qr_phonepe_phone_number' );
+		$input_phone_number = new Element(
+			'input',
+			[
+				'id'        => '_pronamic_gateway_upi_qr_phonepe_phone_number',
+				'name'      => '_pronamic_gateway_upi_qr_phonepe_phone_number',
+				'type'      => 'text',
+				'value'     => $this->get_meta( $config_id, 'upi_qr_phonepe_phone_number' ),
+				'inputmode' => 'numeric',
+				'pattern'   => '\d*',
+			]
+		);
+		$input_phone_number->output();
 		
-		$element = new Element( 'input', $attributes );
-		
-		$element->output();
-		
-		echo '<a id="phonepe-send-phone-otp" class="button button-primary"
-		                  role="button" style="font-size: 21px;float: right;margin-right: 50px;">Click to Send OTP</a>';
-		
-		printf( '<br>Enter 10 digit Phone number registered at PhonePe Business.' );
-		printf( '<br>This number must be registered at the PhonePe Business Mobile App.' );
+		$button_send_otp           = new Element(
+			'a',
+			[
+				'id'    => 'phonepe-send-phone-otp',
+				'class' => 'button button-primary button-large',
+				'role'  => 'button',
+			]
+		);
+		$button_send_otp->children = [ 'Click to Send OTP' ];
+		$button_send_otp->output();
+
+		printf( '<br>Enter the 10-digit Supervisor Phone number registered at PhonePe Business. Read the steps above to know how to create a supervisor account.' );
 	}
 	
 	/**
@@ -317,21 +450,28 @@ class Integration extends UPI_Integration {
 	 * @return void
 	 */
 	public function field_submit_otp( $field ) {
-		$classes = [
-			'pronamic-pay-form-control',
-		];
+		$input_otp = new Element(
+			'input',
+			[
+				'id'        => '_pronamic_gateway_upi_qr_phonepe_otp',
+				'name'      => '_pronamic_gateway_upi_qr_phonepe_otp',
+				'type'      => 'text',
+				'inputmode' => 'numeric',
+				'pattern'   => '\d*',
+			]
+		);
+		$input_otp->output();
 		
-		$attributes['id']    = '_pronamic_gateway_upi_qr_phonepe_otp';
-		$attributes['name']  = $attributes['id'];
-		$attributes['type']  = 'number';
-		$attributes['class'] = implode( ' ', $classes );
-		
-		$element = new Element( 'input', $attributes );
-		
-		$element->output();
-		
-		echo '<a id="phonepe-submit-otp" class="button button-primary"
-		                  role="button" style="font-size: 21px;float: right;margin-right: 50px;">Submit OTP</a>';
+		$button_submit_otp           = new Element(
+			'a',
+			[
+				'id'    => 'phonepe-submit-otp',
+				'class' => 'button button-primary button-large',
+				'role'  => 'button',
+			]
+		);
+		$button_submit_otp->children = [ 'Submit OTP' ];
+		$button_submit_otp->output();
 		
 		printf( '<br>Enter OTP received on supervisor phone number' );
 	}
