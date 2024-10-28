@@ -248,13 +248,15 @@ class Integration extends UPI_Integration {
 			}
 			return;
 		}
-		
+
+		// Send OTP.
 		if ( '' === $config->session_id ) {
 			$config = $this->get_config( $config_id );
 			try {
 				$api             = new API( $config );
 				$send_otp_result = $api->validate_user();
 			} catch ( Exception $e ) {
+				self::clear_config( $config_id );
 				echo $e->getMessage();
 				exit;
 			}
@@ -269,6 +271,8 @@ class Integration extends UPI_Integration {
 	public static function clear_config( $config_id ) {
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_tid' );
 		// delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_device_id' );
+		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_encryption_key' );
+		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_app_version' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_session_id' );
 		
 		// TODO send warning email to WordPress Admin.

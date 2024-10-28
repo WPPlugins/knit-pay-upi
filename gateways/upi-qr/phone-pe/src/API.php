@@ -45,7 +45,7 @@ class API {
 			'phoneNumber'       => $this->phone_number,
 			'deviceFingerprint' => $this->device_fingerprint,
 		];
-		$json_data = json_encode( $data );
+		$json_data = wp_json_encode( $data );
 		
 		$cs_data    = [
 			'source'   => 'config',
@@ -105,7 +105,7 @@ class API {
 			'otp'               => $otp,
 			'token'             => $this->token,
 		];
-		$json_data = json_encode( $data );
+		$json_data = wp_json_encode( $data );
 
 		$cs_data = [
 			'source'   => 'config',
@@ -183,7 +183,7 @@ class API {
 		$data      = [
 			'userGroupId' => $this->user_group_id,
 		];
-		$json_data = json_encode( $data );
+		$json_data = wp_json_encode( $data );
 
 		$cs_data    = [
 			'source'   => 'config',
@@ -270,7 +270,7 @@ class API {
 			'transactionId'          => $transaction_id,
 			'transactionTypeFilters' => [],
 		];
-		$json_data = json_encode( $data );
+		$json_data = wp_json_encode( $data );
 		
 		$headers                           = $this->get_request_headers();
 		$headers['authorization']          = "Bearer {$this->token}";

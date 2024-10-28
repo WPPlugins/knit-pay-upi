@@ -25,6 +25,10 @@ class Client {
 	}
 
 	public function get_transaction_details( $bharat_pe_data ) {
+		if ( '' === $this->token ) {
+			throw new Exception( 'BharatPe for Business is not connected.' );
+		}
+
 		$response = wp_remote_get(
 			add_query_arg(
 				json_decode( $bharat_pe_data, true ),

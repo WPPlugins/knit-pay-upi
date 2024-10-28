@@ -178,7 +178,7 @@ class API {
 		}
 		$encryption_key = base64_decode( $encryption_key );
 		$aesiv          = random_bytes( 16 );
-		
+
 		$payload   = $this->encrypt( wp_json_encode( $data ), $encryption_key, $aesiv );
 		$body_data = [
 			'KEY'     => $encrypted_encryption_key,
@@ -298,6 +298,7 @@ class API {
 	}
 	
 	// TODO Move to Utils
+	// TODO, improve this.
 	public function decode_emv_qr( $emvQR ) {
 		$index = 0;
 		

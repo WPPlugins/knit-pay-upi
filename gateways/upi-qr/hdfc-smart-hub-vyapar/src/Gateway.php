@@ -181,7 +181,6 @@ class Gateway extends UPI_Gateway {
 		try {
 			$session_data = $this->api->validate_user();
 		} catch ( Exception $e ) {
-
 			throw $e;
 		}
 		
