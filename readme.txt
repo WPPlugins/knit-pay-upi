@@ -4,12 +4,12 @@ Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.5.0.1
+Stable tag: 1.5.0.2
 License: GPL-3.0-or-later
 
 == Description ==
 
-Knit Pay UPI enables website owners to accept payments through UPI and QR code methods, utilizing business UPI applications on WordPress websites. It also offers an automated payment status verification feature.
+Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly updates the payment status as soon as your customer completes the transaction.
 
 ### Features
 
@@ -131,6 +131,9 @@ Store owners can enjoy some free usage of Knit Pay UPI, and after reaching the f
 
 1. Screenshot of Knit Pay UPI settings page.
 2. Knit Pay UPI Plans.
+3. Payment Screen - Template 2.
+4. Payment Screen - Template 3.
+5. Payment Screen - Template 4.
 
 == Support ==
 

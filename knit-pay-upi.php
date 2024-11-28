@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.5.0.1
+ * Version: 1.5.0.2
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Requires Plugins: knit-pay
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! defined( 'KNIT_PAY_UPI' ) ) {
 	define( 'KNIT_PAY_UPI', true );
-	define( 'KNITPAY_UPI_VERSION', reset( get_file_data( __FILE__, [ 'Version' ] ) ) );
+	define( 'KNITPAY_UPI_VERSION', get_file_data( __FILE__, [ 'Version' ] )[0] );
 }
 define( 'KNIT_PAY_UPI_RAPIDAPI_BASE_URL', 'https://knit-pay-upi.p.rapidapi.com/' );
 define( 'KNIT_PAY_UPI_RAPIDAPI_HOST', 'knit-pay-upi.p.rapidapi.com' );
