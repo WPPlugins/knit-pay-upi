@@ -1,9 +1,10 @@
 {
 	"require" : {
 		"automattic/jetpack-autoloader" : "^3.0",
-		"khanamiryan/qrcode-detector-decoder" : "^1.0"
+		"khanamiryan/qrcode-detector-decoder" : "^2.0"
 	},
 	"config" : {
+		"platform-check" : false,
 		"sort-packages" : true,
 		"allow-plugins" : {
 			"php-http/discovery" : false,
