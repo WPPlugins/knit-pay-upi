@@ -109,7 +109,7 @@ class Gateway extends UPI_Gateway {
 			}
 			
 			if ( Statuses::COMPLETED === $transaction_data->paymentState ) {
-				$payment->set_transaction_id( $transaction_data->transactionId );
+				$payment->set_transaction_id( $transaction_data->utr );
 			} else {
 				$this->expire_old_upi_payment( $payment );
 			}

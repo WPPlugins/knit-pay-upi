@@ -4,7 +4,7 @@ Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.5.1.0
+Stable tag: 1.5.2.0
 License: GPL-3.0-or-later
 
 == Description ==
@@ -31,6 +31,7 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 ### Supported WordPress plugins
 
 * AWP Classifieds Plugin (AWPCP)
+* BookingPress
 * Bookly Pro
 * [CampTix by WordCamp (Free)](https://github.com/WordPress/wordcamp.org/tree/production/public_html/wp-content/plugins/camptix)
 * Charitable
@@ -38,6 +39,7 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 * Contact Form 7
 * Easy Digital Downloads (EDD)
 * Events Manager Pro
+* Fluent Forms Pro
 * Formidable Forms
 * FreelanceEngine by EngineThemes
 * GiveWP | Give
@@ -60,9 +62,11 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 * Registrations for The Events Calendar Pro
 * Restrict Content Pro
 * RestroPress
+* Team Booking
 * Tickera
 * Travel Tour Booking by GoodLayers | TourMaster
-* VikBooking
+* VikBooking Pro
+* Vik Rent Car Pro | VikRentCar Car Rental Management System
 * WooCommerce and WooCommerce Blocks
 * WP Travel
 * WP Travel Engine 

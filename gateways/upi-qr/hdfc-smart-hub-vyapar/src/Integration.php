@@ -7,6 +7,7 @@ use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
 use Exception;
 use Zxing\QrReader;
+use KnitPay\Utils as KnitPayUtils;
 
 /**
  * Title: HDFC SmartHub Vyapar Integration
@@ -56,6 +57,149 @@ class Integration extends UPI_Integration {
 			},
 		];
 		
+		// Integration Steps.
+		$fields[] = [
+			'section'  => 'general',
+			'type'     => 'custom',
+			'title'    => 'Steps to create cashier role',
+			'callback' => function () {
+				echo '
+                <style>
+                /* Container and row styling */
+                .knitpay-hdfc-smart-hub-vyapar-admin-card {
+                    padding: 20px;
+                    background-color: #ffffff;
+                    border: 1px solid #e0e0e0;
+                    border-radius: 4px;
+                }
+
+                .knitpay-hdfc-smart-hub-vyapar-admin-row {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: space-around;
+                    margin-bottom: 20px;
+                }
+
+                /* Column styling */
+                .knitpay-hdfc-smart-hub-vyapar-admin-col {
+                    flex: 1 1 200px;
+                    max-width: 250px;
+                    margin: 10px;
+                    text-align: center;
+                }
+
+                /* Image styling */
+                .knitpay-hdfc-smart-hub-vyapar-admin-col img {
+                    max-width: 100%;
+                    height: auto;
+                    border-radius: 4px;
+                }
+
+                /* Text styling */
+                .knitpay-hdfc-smart-hub-vyapar-admin-text {
+                    margin-top: 15px;
+                    color: #6c757d;
+                    font-size: 14px;
+                }
+
+                .knitpay-hdfc-smart-hub-vyapar-admin-text a {
+                    font-weight: 500;
+                    color: #007bff;
+                    text-decoration: none;
+                }
+
+                .knitpay-hdfc-smart-hub-vyapar-admin-text a:hover {
+                    text-decoration: underline;
+                }
+
+                /* Alert box styling */
+                .knitpay-hdfc-smart-hub-vyapar-admin-alert {
+                    display: flex;
+                    align-items: center;
+                    padding: 15px;
+                    background-color: #d4edda;
+                    border-color: #c3e6cb;
+                    border-radius: 4px;
+                    color: #155724;
+                    margin-top: 20px;
+                }
+
+                .knitpay-hdfc-smart-hub-vyapar-admin-alert svg {
+                    margin-right: 10px;
+                }
+                </style>
+                ';
+
+				$steps = [
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_1.png',
+						'description' => 'Download <a class="fw-medium" href="https://play.google.com/store/apps/details?id=com.hdfc.smarthub&amp;hl=en_IN&amp;gl=US" target="_blank">HDFC Bank SmartHub Vyapar App </a>on playstore. Login or Create an account in HDFC Bank SmartHub Vyapar App.',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_2.png',
+						'description' => 'Click "More" button on navigation bar and select "Profile".',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_3.png',
+						'description' => 'Now click on the "User Access" or "Add staff".',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_4.png',
+						'description' => 'Click on the "+" button.',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_5.png',
+						'description' => 'Enter basic details for cashier role',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_6.png',
+						'description' => 'Scroll down and "Add Cashier Role".',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_7.png',
+						'description' => 'Select company, city, location and Assign the cashier.',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_step_8.png',
+						'description' => 'Cashier role assign successfully now click on "Save" button. Logout from HDFC Bank SmartHub Vyapar App.',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_pin_step_1.png',
+						'description' => 'Now enter Cashier phone number and login to app.',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_pin_step_2.png',
+						'description' => 'Enter & Verify OTP.',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_pin_step_3.png',
+						'description' => 'Set 4 Digit mPIN (this mPIN required at login time in Knit Pay UPI).',
+					],
+					[
+						'image'       => 'hdfc-smart-hub-vyapar/src/images/hdfc_pin_step_4.png',
+						'description' => 'Cashier role account active successfully. Now logout Cashier role account from the app.',
+					],
+				];
+
+				echo '<div class="knitpay-hdfc-smart-hub-vyapar-admin-card">
+                    <div class="knitpay-hdfc-smart-hub-vyapar-admin-row">';
+
+				foreach ( $steps as $key => $value ) {
+					echo '<div class="knitpay-hdfc-smart-hub-vyapar-admin-col">
+                            <img src="' . KNIT_PAY_UPI_URL . '/gateways/upi-qr/' . $value['image'] . '" alt="">
+                            <p class="knitpay-hdfc-smart-hub-vyapar-admin-text">' . $key + 1 . '. ' . $value['description'] . '</p>
+                        </div>';
+				}
+
+				echo '</div>
+                    <div class="knitpay-hdfc-smart-hub-vyapar-admin-alert">
+                        <span class="dashicons dashicons-admin-users" style="margin-right: 8px;"></span>
+                        <p>Use this HDFC SmartHub Vyapar Cashier account to accept payments at Knit Pay. Please don\'t use this account on your phone else it will get logout from Knit Pay.</p>
+                    </div>
+                </div>';
+			},
+		];
+
 		return $fields;
 	}
 	
@@ -73,12 +217,12 @@ class Integration extends UPI_Integration {
 		}
 
 		// TODO: ask pin if not in login logout fields.
-		// Login PIN.
+		// Login mPIN.
 		$fields[] = [
 			'section'  => 'general',
 			'filter'   => FILTER_VALIDATE_INT,
 			'meta_key' => '_pronamic_gateway_upi_qr_hdfc_smarthub_pin',
-			'title'    => __( 'PIN', 'knit-pay-upi' ),
+			'title'    => __( 'mPIN', 'knit-pay-upi' ),
 			'type'     => 'password',
 			'classes'  => [ 'regular-text', 'code' ],
 			'required' => true,
@@ -86,6 +230,7 @@ class Integration extends UPI_Integration {
 		
 		$fields = $this->get_login_logout_fields( $fields );
 
+		// If connected, show other setting fields.
 		if ( isset( $this->config ) && '' !== $this->config->tid ) {
 			$fields = parent::get_setup_settings_fields( $fields );
 
@@ -163,6 +308,12 @@ class Integration extends UPI_Integration {
 		
 	}
 	
+	/**
+	 * Get config.
+	 *
+	 * @param int $post_id Config ID.
+	 * @return Config
+	 */
 	public function get_config( $post_id ) {
 		$config = new Config();
 		$config->copy_properties( parent::get_config( $post_id ) );
@@ -179,7 +330,7 @@ class Integration extends UPI_Integration {
 		$config->encryption_key = $this->get_meta( $post_id, 'upi_qr_hdfc_smarthub_encryption_key' );
 
 		$config->config_id = $post_id;
-		
+
 		return $config;
 	}
 
@@ -224,7 +375,7 @@ class Integration extends UPI_Integration {
 		if ( $new_phone_number !== $config->phone_number && '' !== $new_phone_number ) {
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_phone_number', $new_phone_number );
 		}
-		
+
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_otp'] ) : '';
 		if ( '' !== $otp ) {
 			try {
@@ -250,7 +401,7 @@ class Integration extends UPI_Integration {
 		}
 
 		// Send OTP.
-		if ( '' === $config->session_id ) {
+		if ( '' === $config->tid ) {
 			$config = $this->get_config( $config_id );
 			try {
 				$api             = new API( $config );
@@ -285,27 +436,33 @@ class Integration extends UPI_Integration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$classes = [
-			'pronamic-pay-form-control',
-		];
+		$config_id = KnitPayUtils::get_gateway_config_id();
+
+		$input_phone_number = new Element(
+			'input',
+			[
+				'id'        => '_pronamic_gateway_upi_qr_hdfc_smarthub_phone_number',
+				'name'      => '_pronamic_gateway_upi_qr_hdfc_smarthub_phone_number',
+				'type'      => 'text',
+				'value'     => $this->get_meta( $config_id, 'upi_qr_hdfc_smarthub_phone_number' ),
+				'inputmode' => 'numeric',
+				'pattern'   => '\d*',
+			]
+		);
+		$input_phone_number->output();
+
+		$button_send_otp           = new Element(
+			'a',
+			[
+				'id'    => 'hdfc-smarthub-send-phone-otp',
+				'class' => 'button button-primary button-large',
+				'role'  => 'button',
+			]
+		);
+		$button_send_otp->children = [ 'Click to Send OTP' ];
+		$button_send_otp->output();
 		
-		$config_id = (int) \get_the_ID();
-		
-		$attributes['id']       = '_pronamic_gateway_upi_qr_hdfc_smarthub_phone_number';
-		$attributes['name']     = $attributes['id'];
-		$attributes['type']     = 'tel';
-		$attributes['class']    = implode( ' ', $classes );
-		$attributes['value']    = $this->get_meta( $config_id, 'upi_qr_hdfc_smarthub_phone_number' );
-		$attributes['required'] = true;
-		
-		$element = new Element( 'input', $attributes );
-		
-		$element->output();
-		
-		echo '<a id="hdfc-smarthub-send-phone-otp" class="button button-primary"
-		                  role="button" style="font-size: 21px;float: right;margin-right: 50px;">Click to Send OTP</a>';
-		
-		printf( '<br>Enter 10 digit Phone number registered at HDFC SmartHub Vyapar.' );
+		printf( '<br>Enter the 10-digit Cashier Phone number registered at HDFC SmartHub Vyapar. Read the steps above to know how to create a cashier account.' );
 	}
 	
 	/**
@@ -315,23 +472,30 @@ class Integration extends UPI_Integration {
 	 * @return void
 	 */
 	public function field_submit_otp( $field ) {
-		$classes = [
-			'pronamic-pay-form-control',
-		];
+		$input_otp = new Element(
+			'input',
+			[
+				'id'        => '_pronamic_gateway_upi_qr_hdfc_smarthub_otp',
+				'name'      => '_pronamic_gateway_upi_qr_hdfc_smarthub_otp',
+				'type'      => 'text',
+				'inputmode' => 'numeric',
+				'pattern'   => '\d*',
+			]
+		);
+		$input_otp->output();
 		
-		$attributes['id']    = '_pronamic_gateway_upi_qr_hdfc_smarthub_otp';
-		$attributes['name']  = $attributes['id'];
-		$attributes['type']  = 'number';
-		$attributes['class'] = implode( ' ', $classes );
+		$button_submit_otp           = new Element(
+			'a',
+			[
+				'id'    => 'hdfc-smarthub-submit-otp',
+				'class' => 'button button-primary button-large',
+				'role'  => 'button',
+			]
+		);
+		$button_submit_otp->children = [ 'Submit OTP' ];
+		$button_submit_otp->output();
 		
-		$element = new Element( 'input', $attributes );
-		
-		$element->output();
-		
-		echo '<a id="hdfc-smarthub-submit-otp" class="button button-primary"
-		                  role="button" style="font-size: 21px;float: right;margin-right: 50px;">Submit OTP</a>';
-		
-		printf( '<br>Enter OTP received on supervisor phone number' );
+		printf( '<br>Enter OTP received on cashier phone number' );
 	}
 	
 	public static function generate_random_string( $length = 16 ) {
@@ -343,13 +507,5 @@ class Integration extends UPI_Integration {
 		}
 		
 		return $random_string;
-	}
-	
-	private static function generate_random_number( $length ) {
-		$str = '';
-		for ( $i = 0; $i < $length; $i ++ ) {
-			$str .= mt_rand( 0, 9 );
-		}
-		return $str;
 	}
 }

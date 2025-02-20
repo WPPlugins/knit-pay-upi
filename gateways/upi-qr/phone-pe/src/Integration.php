@@ -6,6 +6,7 @@ use KnitPay\Utils;
 use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
 use Exception;
+use KnitPay\Utils as KnitPayUtils;
 
 /**
  * Title: PhonePe Business Integration
@@ -414,7 +415,7 @@ class Integration extends UPI_Integration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$config_id = (int) \get_the_ID();
+		$config_id = KnitPayUtils::get_gateway_config_id();
 		
 		$input_phone_number = new Element(
 			'input',
