@@ -33,11 +33,14 @@ class Gateway extends UPI_Gateway {
 			'payment_status_request',
 		];
 		
-		// $this->config = $config;
-		
 		parent::__construct( $config );
 
-		$this->payment_expiry_seconds = 600;
+		$this->payment_expiry_seconds = 300;
+		$this->enable_polling         = true;
+		if ( 'auto' !== $config->payment_status_mode ) {
+			$this->payment_expiry_seconds = 600;
+			$this->enable_polling         = false;
+		}
 
 		$this->client = new Client( $config );
 	}
@@ -55,6 +58,11 @@ class Gateway extends UPI_Gateway {
 
 		// Check connection.
 		$this->client->get_transaction_details( get_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_connection_data', true ) );
+
+		// get the unique amount in case of auto mode.
+		if ( 'auto' === $this->config->payment_status_mode ) {
+			$this->make_amount_unique( $payment );
+		}
 
 		try {
 			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
@@ -116,8 +124,9 @@ class Gateway extends UPI_Gateway {
 			}
 		}
 
-		if ( isset( $_POST['knit_pay_utr'] ) ) {
+		if ( ! empty( $_POST['knit_pay_utr'] ) ) {
 			$knit_pay_utr = sanitize_text_field( $_POST['knit_pay_utr'] );
+
 			$payment->set_transaction_id( $knit_pay_utr );
 
 			$old_payment = get_pronamic_payment_by_transaction_id( $knit_pay_utr );
@@ -136,14 +145,37 @@ class Gateway extends UPI_Gateway {
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 
 		$found_transaction = (object) [];
+		$expected_amount   = floatval( $payment->get_total_amount()->number_format( null, '.', '' ) );
+
 		foreach ( $transactions as $transaction ) {
-			if ( $payment->get_transaction_id() === $transaction->bankReferenceNo ) {
+			if ( 'auto' === $this->config->payment_status_mode && 'SUCCESS' === $transaction->status && floatval( $transaction->amount ) === $expected_amount ) {
+				// check if already used.
+				$old_payment = get_pronamic_payment_by_transaction_id( $transaction->bankReferenceNo );
+
+				// if not found, use this transaction.
+				if ( null !== $old_payment ) {
+					continue;
+				}
+
+				/*
+				* This transaction occured during the expected timeframe, amount of the transaction matches
+				* and the transaction has not been used before. So, we are assuming this this the transaction we are looking for.
+				*/
+				$payment->set_transaction_id( $transaction->bankReferenceNo );
+				$payment->set_status( Core_Statuses::SUCCESS );
+				$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $transaction, true ) . '</pre><br>' );
+
+				// This amount is paid and now can be allocated to other customer.
+				$current_amount = $payment->get_total_amount()->get_minor_units()->to_int();
+				delete_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $current_amount );
+				return;
+			} elseif ( $payment->get_transaction_id() === $transaction->bankReferenceNo ) {
 				$found_transaction = $transaction;
 			}
 		}
 
 		if ( property_exists( $found_transaction, 'status' ) && 'SUCCESS' === $found_transaction->status ) {
-			if ( floatval( $found_transaction->amount ) !== floatval( $payment->get_total_amount()->number_format( null, '.', '' ) ) ) {
+			if ( floatval( $found_transaction->amount ) !== $expected_amount ) {
 				$payment->set_status( Core_Statuses::FAILURE );
 				return;
 			}
@@ -153,5 +185,44 @@ class Gateway extends UPI_Gateway {
 		} else {
 			$this->expire_old_upi_payment( $payment );
 		}
+	}
+
+	private function make_amount_unique( Payment $payment ) {
+		$actual_amount_minor = $payment->get_total_amount()->get_minor_units()->to_int();
+
+		if ( 200 > $actual_amount_minor ) {
+			$amount_error = 'The amount should be at least ₹2';
+			throw new Exception( $amount_error );
+		}
+
+		if ( get_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $actual_amount_minor ) ) {
+			$unique_amount_minor = $this->find_unique_amount( $actual_amount_minor );
+			$unique_amount       = $unique_amount_minor / 100;
+			$actual_amount       = $actual_amount_minor / 100;
+			$payment->add_note( 'Actual amount: ₹' . $actual_amount . '<br>Unique amount generated: ₹' . $unique_amount );
+
+			$unique_money = new \Pronamic\WordPress\Money\Money( $unique_amount, $payment->get_total_amount()->get_currency() );
+			$payment->set_total_amount( $unique_money );
+		} else {
+			$unique_amount_minor = $actual_amount_minor;
+		}
+
+		// Hold the amount for 15 minutes and can be allocated to other transaction if not paid.
+		set_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $unique_amount_minor, true, 15 * MINUTE_IN_SECONDS );
+	}
+
+	private function find_unique_amount( $actual_amount_minor, $retry = 1 ) {
+		if ( $retry > 10 ) {
+			throw new Exception( 'Unable to generate a unique amount. Please try again after sometime.' );
+		}
+
+		$range               = $retry ** 2;
+		$random_amount_minor = rand( -$range, $range ) + $actual_amount_minor;
+
+		if ( get_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $random_amount_minor ) ) {
+			return $this->find_unique_amount( $actual_amount_minor, ++$retry );
+		}
+
+		return $random_amount_minor;
 	}
 }

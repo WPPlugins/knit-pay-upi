@@ -42,16 +42,23 @@ class Integration extends UPI_Integration {
 	public function setup() {
 		parent::setup();
 		
-		// Get new access token if it's about to get expired.
+		// Refresh connection to keep session active.
 		add_action( 'knit_pay_upi_bharatpe_refresh_connection', [ $this, 'refresh_connection' ], 10, 1 );
 	}
 	
+	/**
+	 * Get config.
+	 *
+	 * @param int $post_id Config ID.
+	 * @return Config
+	 */
 	public function get_config( $post_id ) {
 		$config = new Config();
 		$config->copy_properties( parent::get_config( $post_id ) );
 		
-		$config->merchant_id = $this->get_meta( $post_id, 'upi_qr_bharatpe_merchant_id' );
-		$config->token       = $this->get_meta( $post_id, 'upi_qr_bharatpe_token' );
+		$config->merchant_id         = $this->get_meta( $post_id, 'upi_qr_bharatpe_merchant_id' );
+		$config->token               = $this->get_meta( $post_id, 'upi_qr_bharatpe_token' );
+		$config->payment_status_mode = $this->get_meta( $post_id, 'upi_qr_bharatpe_payment_status_mode' );
 		
 		$config->hide_mobile_qr       = false;
 		$config->hide_pay_button      = true;
@@ -122,6 +129,21 @@ class Integration extends UPI_Integration {
 			'classes'  => [ 'regular-text', 'code' ],
 			'required' => true,
 		];
+
+		// Payment Status Mode.
+		$fields[] = [
+			'section'     => 'general',
+			'meta_key'    => '_pronamic_gateway_upi_qr_bharatpe_payment_status_mode',
+			'title'       => __( 'Payment Status Mode', 'knit-pay-upi' ),
+			'type'        => 'select',
+			'options'     => [
+				'auto'         => 'Fully Automatic',
+				'partial_auto' => 'Partially Automatic',
+			],
+			'default'     => 'auto',
+			'description' => 'Fully Automatic - the payment status will be updated automatically. The amount collected might be slightly different than the actual. We will try to keep the collected amount as close to the actual amount as possible.<br>' .
+			'Partially Automatic - the buyer will have to enter the UTR number to get the payment status.',
+		];
 		
 		// WP Cron URL.
 		$fields[] = [
@@ -184,7 +206,7 @@ class Integration extends UPI_Integration {
 		
 		return $fields;
 	}
-	
+
 	protected function get_supported_template_list() {
 		return [
 			'4' => '4',

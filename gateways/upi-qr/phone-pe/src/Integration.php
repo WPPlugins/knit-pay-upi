@@ -261,6 +261,12 @@ class Integration extends UPI_Integration {
 		
 	}
 	
+	/**
+	 * Get config.
+	 *
+	 * @param int $post_id Config ID.
+	 * @return Config
+	 */
 	public function get_config( $post_id ) {
 		$config = new Config();
 		$config->copy_properties( parent::get_config( $post_id ) );

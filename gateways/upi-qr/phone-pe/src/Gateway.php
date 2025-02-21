@@ -33,6 +33,8 @@ class Gateway extends UPI_Gateway {
 		
 		$this->config = $config;
 		parent::__construct( $config );
+
+		$this->enable_polling = true;
 	}
 	
 	/**
