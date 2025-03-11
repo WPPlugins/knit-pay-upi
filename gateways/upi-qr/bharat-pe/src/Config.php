@@ -16,5 +16,4 @@ class Config extends Config_UPIQR {
 	public $merchant_id;
 	public $token;
 	public $payment_status_mode;
-	public $config_id;
 }

@@ -159,7 +159,7 @@ class Integration extends UPI_Integration {
 			},
 		];
 
-		// Callback URL.
+		// Connection Status.
 		$config_id = Utils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {
 			$config = $this->get_config( $config_id );

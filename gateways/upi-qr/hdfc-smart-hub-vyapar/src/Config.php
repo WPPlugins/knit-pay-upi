@@ -21,7 +21,4 @@ class Config extends Config_UPIQR {
 	public $phone_number;
 	public $app_version;
 	public $encryption_key;
-	
-	public $config_id;
-	
 }

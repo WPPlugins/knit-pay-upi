@@ -22,7 +22,4 @@ class Config extends Config_UPIQR {
 	public $phone_number;
 	public $user_group_id;
 	public $group_value;
-	
-	public $config_id;
-	
 }

@@ -251,15 +251,16 @@ class API {
 		$data = wp_parse_args(
 			$data,
 			[
-				'gateway'         => 'hdfc-smart-hub-vyapar',
-				'knitpay_version' => KNITPAY_VERSION,
-				'php_version'     => PHP_VERSION,
-				'website_url'     => home_url( '/' ),
-				'source'          => 'config',
-				'amount'          => '0',
-				'currency'        => 'INR',
-				'mode'            => 'live',
-				'data'            => [],
+				'gateway'             => 'hdfc-smart-hub-vyapar',
+				'knitpay_version'     => KNITPAY_VERSION,
+				'knitpay_upi_version' => KNITPAY_UPI_VERSION,
+				'php_version'         => PHP_VERSION,
+				'website_url'         => home_url( '/' ),
+				'source'              => 'config',
+				'amount'              => '0',
+				'currency'            => 'INR',
+				'mode'                => 'live',
+				'data'                => [],
 			]
 		);
 		

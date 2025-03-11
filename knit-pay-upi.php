@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.5.3.0
+ * Version: 1.6.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Requires Plugins: knit-pay
@@ -84,8 +84,11 @@ class KnitPayUPI_Setup {
 		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\PhonePe\Integration();
 
 		// HDFC SmartHub Vyapar.
-		if ( version_compare( KNITPAY_VERSION, '8.87.8.0', '>' ) ) {
-			$gateways[] = new \KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar\Integration();
+		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar\Integration();
+
+		if ( version_compare( KNITPAY_VERSION, '8.96.9.0', '>' ) ) {
+			// MobiKwik.
+			$gateways[] = new \KnitPayUPI\Gateways\UpiQR\Mobikwik\Integration();
 		}
 
 		// Return gateways.

@@ -49,7 +49,7 @@ class Client {
 			throw new Exception( 'Something went wrong. Please try again later.' );
 		}
 		
-		if ( true === $result->status ) {
+		if ( $result->status ) {
 			return $result->data->transactions;
 		} else {
 			throw new Exception( $result->responseMessage, $result->responseCode );
@@ -58,15 +58,16 @@ class Client {
 
 	public function get_bharatpe_connection_data() {
 		$data = [
-			'mode'            => 'live',
-			'gateway'         => 'bharat-pe',
-			'source'          => 'config',
-			'amount'          => '0',
-			'currency'        => 'INR',
-			'knitpay_version' => KNITPAY_VERSION,
-			'php_version'     => PHP_VERSION,
-			'website_url'     => home_url( '/' ),
-			'data'            => [
+			'mode'                => 'live',
+			'gateway'             => 'bharat-pe',
+			'source'              => 'config',
+			'amount'              => '0',
+			'currency'            => 'INR',
+			'knitpay_version'     => KNITPAY_VERSION,
+			'knitpay_upi_version' => KNITPAY_UPI_VERSION,
+			'php_version'         => PHP_VERSION,
+			'website_url'         => home_url( '/' ),
+			'data'                => [
 				'mid'            => $this->merchant_id,
 				'transaction_id' => '',
 			],

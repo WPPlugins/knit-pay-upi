@@ -316,11 +316,12 @@ class API {
 	}
 	
 	public function get_rapid_api_cs( $data, $return_charge_id = false ) {
-		$data['knitpay_version'] = KNITPAY_VERSION;
-		$data['php_version']     = PHP_VERSION;
-		$data['website_url']     = home_url( '/' );
-		$data['mode']            = 'live';
-		$data['gateway']         = 'phonepe-business';
+		$data['knitpay_version']     = KNITPAY_VERSION;
+		$data['knitpay_upi_version'] = KNITPAY_UPI_VERSION;
+		$data['php_version']         = PHP_VERSION;
+		$data['website_url']         = home_url( '/' );
+		$data['mode']                = 'live';
+		$data['gateway']             = 'phonepe-business';
 		
 		\KnitPayPro::check_knit_pay_pro_setup();
 

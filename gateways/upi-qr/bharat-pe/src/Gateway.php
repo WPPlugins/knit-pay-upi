@@ -149,10 +149,10 @@ class Gateway extends UPI_Gateway {
 
 		foreach ( $transactions as $transaction ) {
 			if ( 'auto' === $this->config->payment_status_mode && 'SUCCESS' === $transaction->status && floatval( $transaction->amount ) === $expected_amount ) {
-				// check if already used.
+				// check if this transaction already used.
 				$old_payment = get_pronamic_payment_by_transaction_id( $transaction->bankReferenceNo );
 
-				// if not found, use this transaction.
+				// if not already used, use this transaction.
 				if ( null !== $old_payment ) {
 					continue;
 				}
@@ -167,7 +167,7 @@ class Gateway extends UPI_Gateway {
 
 				// This amount is paid and now can be allocated to other customer.
 				$current_amount = $payment->get_total_amount()->get_minor_units()->to_int();
-				delete_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $current_amount );
+				delete_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $current_amount );
 				return;
 			} elseif ( $payment->get_transaction_id() === $transaction->bankReferenceNo ) {
 				$found_transaction = $transaction;
@@ -187,15 +187,11 @@ class Gateway extends UPI_Gateway {
 		}
 	}
 
-	private function make_amount_unique( Payment $payment ) {
+	// TODO remove this function after 31 March 2025.
+	protected function make_amount_unique( Payment $payment ) {
 		$actual_amount_minor = $payment->get_total_amount()->get_minor_units()->to_int();
 
-		if ( 200 > $actual_amount_minor ) {
-			$amount_error = 'The amount should be at least ₹2';
-			throw new Exception( $amount_error );
-		}
-
-		if ( get_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $actual_amount_minor ) ) {
+		if ( get_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $actual_amount_minor ) ) {
 			$unique_amount_minor = $this->find_unique_amount( $actual_amount_minor );
 			$unique_amount       = $unique_amount_minor / 100;
 			$actual_amount       = $actual_amount_minor / 100;
@@ -208,9 +204,10 @@ class Gateway extends UPI_Gateway {
 		}
 
 		// Hold the amount for 15 minutes and can be allocated to other transaction if not paid.
-		set_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $unique_amount_minor, true, 15 * MINUTE_IN_SECONDS );
+		set_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $unique_amount_minor, true, 15 * MINUTE_IN_SECONDS );
 	}
 
+	// TODO remove this function after 31 March 2025.
 	private function find_unique_amount( $actual_amount_minor, $retry = 1 ) {
 		if ( $retry > 10 ) {
 			throw new Exception( 'Unable to generate a unique amount. Please try again after sometime.' );
@@ -219,7 +216,7 @@ class Gateway extends UPI_Gateway {
 		$range               = $retry ** 2;
 		$random_amount_minor = rand( -$range, $range ) + $actual_amount_minor;
 
-		if ( get_transient( 'knit_pay_bharatpe_' . $this->config->config_id . '_' . $random_amount_minor ) ) {
+		if ( get_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $random_amount_minor ) ) {
 			return $this->find_unique_amount( $actual_amount_minor, ++$retry );
 		}
 
