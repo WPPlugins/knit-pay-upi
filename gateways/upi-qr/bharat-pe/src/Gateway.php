@@ -15,7 +15,7 @@ use Exception;
  * Copyright: 2020-2024 Knit Pay
  *
  * @author Knit Pay
- * @version 1.3.0.0
+ * @version 1.6.1.0
  * @since 1.3.0.0
  */
 class Gateway extends UPI_Gateway {

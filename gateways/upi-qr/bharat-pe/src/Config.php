@@ -9,11 +9,16 @@ use KnitPay\Gateways\UpiQR\Config as Config_UPIQR;
  * Copyright: 2020-2024 Knit Pay
  *
  * @author  Knit Pay
- * @version 1.3.0.0
+ * @version 1.6.1.0
  * @since   1.3.0.0
  */
 class Config extends Config_UPIQR {
 	public $merchant_id;
 	public $token;
 	public $payment_status_mode;
+
+	public $csrf_token;
+	public $bharatpe_session;
+	public $uuid;
+	public $phone_number;
 }

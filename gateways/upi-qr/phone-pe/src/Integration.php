@@ -2,7 +2,6 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
-use KnitPay\Utils;
 use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
 use Exception;
@@ -203,7 +202,7 @@ class Integration extends UPI_Integration {
 	
 	private function get_login_logout_fields( $fields ) {      
 		// Callback URL.
-		$config_id = Utils::get_gateway_config_id();
+		$config_id = KnitPayUtils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {
 			$this->config = $this->get_config( $config_id );
 		}
@@ -243,7 +242,6 @@ class Integration extends UPI_Integration {
 		// Submit OTP.
 		$fields[] = [
 			'section'  => 'general',
-			'meta_key' => '_pronamic_gateway_upi_qr_phonepe_otp',
 			'title'    => __( 'OTP', 'knit-pay-upi' ),
 			'type'     => 'description',
 			'callback' => [ $this, 'field_submit_otp' ],

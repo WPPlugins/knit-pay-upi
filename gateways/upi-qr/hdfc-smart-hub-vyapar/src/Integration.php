@@ -290,7 +290,6 @@ class Integration extends UPI_Integration {
 		// Submit OTP.
 		$fields[] = [
 			'section'  => 'general',
-			'meta_key' => '_pronamic_gateway_upi_qr_hdfc_smarthub_otp',
 			'title'    => __( 'OTP', 'knit-pay-upi' ),
 			'type'     => 'description',
 			'callback' => [ $this, 'field_submit_otp' ],
