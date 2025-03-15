@@ -27,7 +27,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'bharat-pe',
-				'name'        => 'BharatPe for Business (UPI/QR)',
+				'name'        => 'UPI/QR - BharatPe for Business',
 				'product_url' => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
 				'provider'    => 'bharat-pe',
 			]

@@ -189,7 +189,7 @@ class Client {
 			throw new Exception( 'Something went wrong. Please try again later.' );
 		}
 
-		if ( $result->status ) {
+		if ( true === $result->status ) {
 			return $result->data->transactions;
 		} else {
 			throw new Exception( $result->responseMessage, $result->responseCode );

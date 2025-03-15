@@ -30,7 +30,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'hdfc-smart-hub-vyapar',
-				'name'        => 'HDFC SmartHub Vyapar (UPI/QR)',
+				'name'        => 'UPI/QR - HDFC SmartHub Vyapar',
 				'product_url' => 'https://play.google.com/store/apps/details?id=com.hdfc.smarthub',
 				'provider'    => 'hdfc-smart-hub-vyapar',
 			]

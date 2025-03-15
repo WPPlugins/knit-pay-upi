@@ -26,7 +26,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'paytm-business',
-				'name'        => 'Paytm for Business (UPI/QR)',
+				'name'        => 'UPI/QR - Paytm for Business',
 				'product_url' => 'https://play.google.com/store/apps/details?id=com.paytm.business',
 				'provider'    => 'paytm-business',
 			]

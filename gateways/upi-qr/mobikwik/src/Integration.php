@@ -25,7 +25,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'mobikwik',
-				'name'        => 'MobiKwik (UPI/QR)',
+				'name'        => 'UPI/QR - MobiKwik',
 				'product_url' => 'http://go.thearrangers.xyz/mobikwik?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
 				'provider'    => 'mobikwik',
 			]
