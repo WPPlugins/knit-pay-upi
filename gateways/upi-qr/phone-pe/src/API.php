@@ -7,7 +7,7 @@ use Pronamic\WordPress\Http\Facades\Http;
 
 /**
  * Title: PhonePe for Business API
- * Copyright: 2020-2024 Knit Pay
+ * Copyright: 2020-2025 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.2.0.0

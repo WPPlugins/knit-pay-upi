@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit();
 
 /**
  * Title: BharatPe API Client
- * Copyright: 2020-2024 Knit Pay
+ * Copyright: 2020-2025 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.6.1.0
@@ -53,7 +53,7 @@ class Client {
 			throw new Exception( 'Could not retrieve CSRF token' );
 		}
 
-		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' )->value;
+		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
 
 		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session', $bharatpe_session );
 		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_csrf_token', $csrf_token );
@@ -247,13 +247,6 @@ class Client {
 	}
 
 	private function get_cookies() {
-		return [
-			new \WP_Http_Cookie(
-				[
-					'name'  => 'bharatpe_session',
-					'value' => $this->config->bharatpe_session,
-				]
-			),
-		];
+		return [ $this->config->bharatpe_session ];
 	}
 }

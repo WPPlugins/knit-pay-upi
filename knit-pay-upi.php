@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.6.1.1
+ * Version: 1.7.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Requires Plugins: knit-pay
@@ -20,7 +20,7 @@
  * @author    KnitPay
  * @license   GPL-3.0-or-later
  * @package   KnitPay
- * @copyright 2020-2024 Knit Pay
+ * @copyright 2020-2025 Knit Pay
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -89,6 +89,9 @@ class KnitPayUPI_Setup {
 		if ( version_compare( KNITPAY_VERSION, '8.96.9', '>' ) ) {
 			// MobiKwik.
 			$gateways[] = new \KnitPayUPI\Gateways\UpiQR\Mobikwik\Integration();
+
+			// Freecharge.
+			$gateways[] = new \KnitPayUPI\Gateways\UpiQR\Freecharge\Integration();
 		}
 
 		// Return gateways.

@@ -3,13 +3,12 @@ namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
 use KnitPay\Gateways\UpiQR\Gateway as UPI_Gateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
-use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
 use Exception;
 
 /**
  * Title: HDFC SmartHub Vyapar Gateway
- * Copyright: 2020-2024 Knit Pay
+ * Copyright: 2020-2025 Knit Pay
  *
  * @author Knit Pay
  * @version 1.4.0.0
@@ -101,7 +100,7 @@ class Gateway extends UPI_Gateway {
 	 *            Payment.
 	 */
 	public function update_status( Payment $payment ) {
-		if ( PaymentStatus::SUCCESS === $payment->get_status() ) {
+		if ( Core_Statuses::SUCCESS === $payment->get_status() ) {
 			return;
 		}
 
@@ -119,7 +118,6 @@ class Gateway extends UPI_Gateway {
 
 		$check_status_count = isset( $_POST['check_status_count'] ) ? sanitize_text_field( $_POST['check_status_count'] ) : '0';
 		$check_status_count = intval( $check_status_count );
-		$check_status_count = 3;// TODO remove it.
 		if ( $check_status_count % 3 === 0 ) {
 			$transaction_data = $this->api->get_transaction_details( $payment->get_date(), $payment->get_meta( 'hdfc_smarthub_key' ) );
 		} else {
@@ -139,7 +137,7 @@ class Gateway extends UPI_Gateway {
 		
 		if ( property_exists( $found_transaction, 'status' ) ) {
 			if ( $found_transaction->amount !== $payment->get_total_amount()->number_format( null, '.', '' ) ) {
-				$payment->set_status( PaymentStatus::FAILURE );
+				$payment->set_status( Core_Statuses::FAILURE );
 				return;
 			}
 			
@@ -162,7 +160,7 @@ class Gateway extends UPI_Gateway {
 		
 		if ( property_exists( $transaction_data, 'paymentState' ) ) {
 			if ( $transaction_data->amount !== $payment->get_total_amount()->get_minor_units()->to_int() ) {
-				$payment->set_status( PaymentStatus::FAILURE );
+				$payment->set_status( Core_Statuses::FAILURE );
 				return;
 			}
 			

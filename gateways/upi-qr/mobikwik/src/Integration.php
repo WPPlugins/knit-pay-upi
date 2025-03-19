@@ -8,7 +8,7 @@ use Exception;
 
 /**
  * Title: MobiKwik Integration
- * Copyright: 2020-2024 Knit Pay
+ * Copyright: 2020-2025 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.6.0.0
@@ -25,7 +25,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'mobikwik',
-				'name'        => 'UPI/QR - MobiKwik',
+				'name'        => 'UPI/QR - MobiKwik Personal',
 				'product_url' => 'http://go.thearrangers.xyz/mobikwik?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
 				'provider'    => 'mobikwik',
 			]
