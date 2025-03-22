@@ -36,6 +36,10 @@ class Client {
 		);
 		$html     = wp_remote_retrieve_body( $response );
 
+		if ( empty( $html ) ) {
+			throw new Exception( 'Could not retrieve CSRF token.' );
+		}
+
 		// Use DOMDocument to parse HTML and get csrf-token
 		$doc = new \DOMDocument();
 		@$doc->loadHTML( $html );
@@ -50,7 +54,7 @@ class Client {
 		}
 
 		if ( empty( $csrf_token ) ) {
-			throw new Exception( 'Could not retrieve CSRF token' );
+			throw new Exception( 'Could not retrieve CSRF token.' );
 		}
 
 		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
@@ -75,7 +79,7 @@ class Client {
 
 		$result = json_decode( $result );
 
-		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' )->value;
+		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
 		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session', $bharatpe_session );
 
 		if ( isset( $result->success ) && $result->success ) {
@@ -105,12 +109,12 @@ class Client {
 
 		$result = json_decode( $result );
 
-		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' )->value;
+		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
 		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session', $bharatpe_session );
 
 		if ( isset( $result->success ) && $result->success ) {
 			return $result;
-		} elseif ( property_exists( $result, 'message' ) ) {
+		} elseif ( isset( $result->message ) ) {
 			throw new Exception( $result->message );
 		}
 

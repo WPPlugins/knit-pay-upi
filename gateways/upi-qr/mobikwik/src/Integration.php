@@ -198,7 +198,9 @@ class Integration extends UPI_Integration {
 			return;
 		}
 		
-		$config = $this->get_config( $config_id );
+		$config        = $this->get_config( $config_id );
+		$config->token = trim( $config->token, "'\"" );
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_mobikwik_token', $config->token );
 		
 		try {
 			$api_client               = new Client( $config );

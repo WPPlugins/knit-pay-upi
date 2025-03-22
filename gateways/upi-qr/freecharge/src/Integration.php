@@ -28,7 +28,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'freecharge',
-				'name'        => 'UPI/QR - FreeCharge Personal',
+				'name'        => 'UPI/QR - FreeCharge Personal (Unstable)',
 				'product_url' => 'https://play.google.com/store/apps/details?id=com.freecharge.android',
 				'provider'    => 'freecharge',
 			]

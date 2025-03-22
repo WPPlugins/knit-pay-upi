@@ -4,7 +4,7 @@ Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.7.0.0
+Stable tag: 1.7.0.1
 License: GPL-3.0-or-later
 
 == Description ==
@@ -150,3 +150,6 @@ Store owners can enjoy some free usage of Knit Pay UPI, and after reaching the f
 
 - [Visit our website](https://www.knitpay.org/)
 - [Follow us on Facebook](https://www.facebook.com/knitpay/)
+
+== Changelog ==
+Please [click here](https://plugins.trac.wordpress.org/log/knit-pay-upi/tags?verbose=on) to see change logs.
