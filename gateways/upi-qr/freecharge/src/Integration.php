@@ -28,7 +28,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'          => 'freecharge',
-				'name'        => 'UPI/QR - FreeCharge Personal (Unstable)',
+				'name'        => 'UPI/QR - FreeCharge Personal',
 				'product_url' => 'https://play.google.com/store/apps/details?id=com.freecharge.android',
 				'provider'    => 'freecharge',
 			]
@@ -70,6 +70,7 @@ class Integration extends UPI_Integration {
 			unset( $fields['transaction_id_field'] );
 			unset( $fields['hide_mobile_qr'] );
 			unset( $fields['hide_pay_button'] );
+			unset( $fields['merchant_category_code'] );
 		}
 		
 		return $fields;

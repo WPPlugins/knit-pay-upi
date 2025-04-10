@@ -2,9 +2,9 @@
 Contributors: knitpay, GautamMKGarg
 Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
-Tested up to: 6.7
+Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 1.7.0.1
+Stable tag: 1.7.0.2
 License: GPL-3.0-or-later
 
 == Description ==
@@ -13,10 +13,11 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 
 ### Features
 
-- Integrates UPI for Busienss QR code on WordPress Website.
+- Integrates UPI for Merchant/Business QR codes and Personal QR Codes on WordPress Website.
 - "Pay as you go" model for extended support.
 - Requires Subscription to RapidAPI for enhanced functionality.
 - Knit Pay UPI is not a payment gateway. But it acts as a UPIGateway by receiving UPI payments and fetching payment status.
+- UPI Intent/Payment Button feature will work only if it's enabled on your UPI VPA by your UPI provider.
 
 ### Supported payment providers
 
@@ -117,13 +118,7 @@ The plugin does not collect any personal data of customers, such as customer nam
 To receive UPI payment status, Knit Pay UPI relies on third-party APIs. For example, for checking payment status of Paytm for Business with Knit Pay UPI, APIs of Paytm (https://securegw.paytm.in/) will be used. Similarly, for other providers, their respective APIs will be used. Before using any payment service, make sure that you accept their respective terms and conditions and privacy policy. Using Knit Pay UPI for any illegal and unlawful activity is strictly prohibited.
 
 == Changelog ==
-
-= 1.0.0 =
-* Initial release
-
-== Upgrade Notice ==
-
-No upgrade notices at the moment.
+Please [click here](https://plugins.trac.wordpress.org/log/knit-pay-upi/tags?verbose=on) to see change logs.
 
 == Frequently Asked Questions ==
 
@@ -150,6 +145,3 @@ Store owners can enjoy some free usage of Knit Pay UPI, and after reaching the f
 
 - [Visit our website](https://www.knitpay.org/)
 - [Follow us on Facebook](https://www.facebook.com/knitpay/)
-
-== Changelog ==
-Please [click here](https://plugins.trac.wordpress.org/log/knit-pay-upi/tags?verbose=on) to see change logs.

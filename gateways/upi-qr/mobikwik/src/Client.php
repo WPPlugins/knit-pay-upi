@@ -28,12 +28,12 @@ class Client {
 		}
 
 		$response = wp_remote_get(
-			'https://webapi.mobikwik.com/p/wallet/history/v2',
+			'https://webapi.mobikwik.com/p/wallet/history/v3',
 			[
 				'body'    => $mobikwik_data,
 				'headers' => [
-					'token'     => $this->token,
-					'X-MClient' => '0',
+					'Authorization' => $this->token,
+					'X-MClient'     => '0',
 				],
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]

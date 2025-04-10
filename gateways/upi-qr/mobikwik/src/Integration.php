@@ -106,21 +106,6 @@ class Integration extends UPI_Integration {
 			'required' => true,
 		];
 
-		// Payment Status Mode.
-		$fields[] = [
-			'section'     => 'general',
-			'meta_key'    => '_pronamic_gateway_upi_qr_mobikwik_payment_status_mode',
-			'title'       => __( 'Payment Status Mode', 'knit-pay-upi' ),
-			'type'        => 'select',
-			'options'     => [
-				'auto'         => 'Fully Automatic',
-				'partial_auto' => 'Partially Automatic',
-			],
-			'default'     => 'auto',
-			'description' => 'Fully Automatic - the payment status will be updated automatically. The amount collected might be slightly different than the actual. We will try to keep the collected amount as close to the actual amount as possible.<br>' .
-			'Partially Automatic - the buyer will have to enter the UTR number to get the payment status.',
-		];
-
 		// Connection Status.
 		$config_id = Utils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {
@@ -160,6 +145,21 @@ class Integration extends UPI_Integration {
 
 			$fields = parent::get_setup_settings_fields( $fields );
 		}
+
+		// Payment Status Mode.
+		$fields[] = [
+			'section'     => 'general',
+			'meta_key'    => '_pronamic_gateway_upi_qr_mobikwik_payment_status_mode',
+			'title'       => __( 'Payment Status Mode', 'knit-pay-upi' ),
+			'type'        => 'select',
+			'options'     => [
+				'auto'         => 'Fully Automatic',
+				'partial_auto' => 'Partially Automatic',
+			],
+			'default'     => 'auto',
+			'description' => 'Fully Automatic - the payment status will be updated automatically. The amount collected might be slightly different than the actual. We will try to keep the collected amount as close to the actual amount as possible.<br>' .
+			'Partially Automatic - the buyer will have to enter the UTR number to get the payment status.',
+		];
 		
 		unset( $fields['payment_instruction'] );
 		unset( $fields['mobile_payment_instruction'] );
@@ -167,7 +167,8 @@ class Integration extends UPI_Integration {
 		unset( $fields['transaction_id_field'] );
 		unset( $fields['hide_mobile_qr'] );
 		unset( $fields['hide_pay_button'] );
-		
+		unset( $fields['merchant_category_code'] );
+
 		return $fields;
 	}
 
