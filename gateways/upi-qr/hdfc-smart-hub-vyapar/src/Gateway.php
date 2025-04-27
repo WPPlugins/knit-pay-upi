@@ -154,27 +154,6 @@ class Gateway extends UPI_Gateway {
 		} else {
 			$this->expire_old_upi_payment( $payment );
 		}
-	
-		return;
-		
-		
-		if ( property_exists( $transaction_data, 'paymentState' ) ) {
-			if ( $transaction_data->amount !== $payment->get_total_amount()->get_minor_units()->to_int() ) {
-				$payment->set_status( Core_Statuses::FAILURE );
-				return;
-			}
-			
-			if ( Statuses::COMPLETED === $transaction_data->paymentState ) {
-				$payment->set_transaction_id( $transaction_data->transactionId );
-			} else {
-				$this->expire_old_upi_payment( $payment );
-			}
-			
-			$payment->set_status( Statuses::transform( $transaction_data->paymentState ) );
-			$payment->add_note( '<strong>PhonePe Response:</strong><br><pre>' . print_r( $transaction_data, true ) . '</pre><br>' );
-		} else {
-			$this->expire_old_upi_payment( $payment );
-		}
 	}
 
 	private function refresh_session() {

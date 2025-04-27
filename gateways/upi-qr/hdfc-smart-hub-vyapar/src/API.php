@@ -95,7 +95,7 @@ class API {
 		$qr_image = $this->hdfc_post( $path, $data, $encyption_key_data );
 
 		try {
-			$qr_code = new QrReader( $qr_image->data, QrReader::SOURCE_TYPE_BLOB );
+			$qr_code = new QrReader( $qr_image->data, QrReader::SOURCE_TYPE_BLOB, false );
 
 			$qr_text = $qr_code->text();
 		  
@@ -124,7 +124,7 @@ class API {
 	
 	
 	public function get_mini_statement( $encyption_key_data = null ) {
-		$path = '/HDFC360/OneApp/V2/merchant-txn-detail';
+		$path = '/HDFC360/OneApp/V3/merchant-txn-detail';
 		
 		$data = [
 			'tidList'     => [ $this->tid ],
@@ -139,10 +139,10 @@ class API {
 	}
 	
 	public function get_transaction_details( $start_date, $encyption_key_data = null ) {
-		// Fetching last 3 transactions (failed, pending, void, success.
+		// Fetching last 10 transactions (failed, pending, void, success).
 		$mini_statements = $this->get_mini_statement( $encyption_key_data );
 		
-		$path = '/HDFC360/OneApp/V2/merchant-txn-detail';
+		$path = '/HDFC360/OneApp/V3/merchant-txn-detail';
 
 		$start_date = $start_date->get_local_date()->format( 'Y-m-d' );
 		$end_data   = ( new DateTime() )->get_local_date()->format( 'Y-m-d' );
@@ -150,7 +150,7 @@ class API {
 		$data = [
 			'tidList'   => [ $this->tid ],
 			'type'      => 'terminal',
-			'txnsType'  => 'SaleSuccess',
+			'txnsType'  => [ 'SaleSuccess' ],
 			'startDate' => $start_date,
 			'endDate'   => $end_data,
 			'count'     => '100',

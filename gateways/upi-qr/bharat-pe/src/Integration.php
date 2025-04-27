@@ -169,8 +169,6 @@ class Integration extends UPI_Integration {
 					},
 				];
 				
-				self::clear_config( $config_id );
-				
 				$message = '<strong>Knit Pay</strong> - The connection to BharatPe could not be established. Please ensure that the provided merchant ID and token are accurate.';
 				wp_admin_notice( $message, [ 'type' => 'error' ] );
 				return $fields;
@@ -335,7 +333,7 @@ class Integration extends UPI_Integration {
 			$config      = $this->get_config( $config_id );
 			$api_client  = new Client( $config );
 			$qr_code_url = $api_client->get_qr_code( $this->get_meta( $config_id, 'upi_qr_bharatpe_connection_data' ) );
-			$qr_code     = new QrReader( $qr_code_url );
+			$qr_code     = new QrReader( $qr_code_url, QrReader::SOURCE_TYPE_FILE, false );
 			$qr_text     = $qr_code->text();
 
 			// Parse the UPI string to get pa parameter
@@ -353,11 +351,10 @@ class Integration extends UPI_Integration {
 			$api_client = new Client( $config );
 			$api_client->get_transaction_details( $this->get_meta( $config_id, 'upi_qr_bharatpe_connection_data' ) );
 		} catch ( Exception $e ) {
-			self::clear_config( $config_id );
 		}
 	}
 	
-	private static function clear_config( $config_id ) {
+	public static function clear_config( $config_id ) {
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_connection_data' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_token' );
 		

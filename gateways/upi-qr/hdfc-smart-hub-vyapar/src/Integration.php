@@ -5,6 +5,7 @@ namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 use KnitPay\Utils;
 use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
+use Pronamic\WordPress\Pay\Admin\AdminGatewayPostType;
 use Exception;
 use Zxing\QrReader;
 use KnitPay\Utils as KnitPayUtils;
@@ -242,6 +243,11 @@ class Integration extends UPI_Integration {
 			unset( $fields['hide_mobile_qr'] );
 			unset( $fields['hide_pay_button'] );
 		}
+
+		// We don't want to save TID automatically, we want to handle it later in save_post function.
+		if ( doing_action( 'save_post_' . AdminGatewayPostType::POST_TYPE ) ) {
+			unset( $fields['hdfc_smarthub_tid'] );
+		}
 		
 		return $fields;
 	}
@@ -254,26 +260,27 @@ class Integration extends UPI_Integration {
 		}
 
 		if ( ! isset( $this->config ) || '' !== $this->config->tid ) {
-			/*
-			 try {
-				$api             = new API( $this->config );
-				$group_info_list = $api->get_group_info_list();
-				$account_array   = [];
-				foreach ( $group_info_list as $key => $value ) {
-					$account_array[ $value->userGroupNamespace->groupValue ] = $value->merchantName . " ({$value->userGroupNamespace->groupValue})";
+			try {
+				$api                = new API( $this->config );
+				$user_terminal_info = $api->get_user_terminal_info();
+				$terminal_array     = [];
+				foreach ( reset( $user_terminal_info->terminalInfo ) as $key => $value ) {
+					if ( 'Active' !== $value->tidStatus ) {
+						continue;
+					}
+					$terminal_array[ $key ] = $value->companyName . " ({$key})";
 				}
-				$fields[] = [
+				$fields['hdfc_smarthub_tid'] = [
 					'section'  => 'general',
-					'meta_key' => '_pronamic_gateway_upi_qr_hdfc_smarthub_group_value',
-					'title'    => __( 'Group Value', 'knit-pay-upi' ),
+					'meta_key' => '_pronamic_gateway_upi_qr_hdfc_smarthub_tid',
+					'title'    => __( 'Terminal (TID)', 'knit-pay-upi' ),
 					'type'     => 'select',
-					'options'  => $account_array,
+					'options'  => $terminal_array,
 				];
 			} catch ( Exception $e ) {
 
-			} */
+			}
 
-			// TODO show change TID option
 			// TODO Show logout button
 			return $fields;
 		}
@@ -378,24 +385,14 @@ class Integration extends UPI_Integration {
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_otp'] ) : '';
 		if ( '' !== $otp ) {
 			try {
-				$api                = new API( $config );
-				$verify_data        = $api->verify_otp( $otp );
-				$user_terminal_info = $api->get_user_terminal_info();
+				$api = new API( $config );
+				$api->verify_otp( $otp );
+				$this->update_terminal( $config_id );
 			} catch ( Exception $e ) {
 				echo $e->getMessage();
 				exit;
 			}
-			
-			if ( 'Success' === $user_terminal_info->status ) {
-				$qrcode  = new QrReader( reset( reset( $user_terminal_info->terminalInfo ) )->payments->qr->digitalStaticQRPath );
-				$qr_data = $api->decode_emv_qr( $qrcode->text() );
-				
-				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', $qr_data['26']['01'] );
-				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $qr_data['59'] );
-				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_merchant_category_code', $qr_data['52'] );
-				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_tid', key( reset( $user_terminal_info->terminalInfo ) ) );
-				delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_otp' );
-			}
+
 			return;
 		}
 
@@ -415,6 +412,62 @@ class Integration extends UPI_Integration {
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_session_id', $send_otp_result->sessionId );
 			}
 			return;
+		}
+
+		// Update Terminal if changed by admin.
+		$this->update_terminal( $config_id );
+	}
+
+	// Update PhonePe Group/Account
+	private function update_terminal( $config_id ) {
+		$config = $this->get_config( $config_id );
+
+		$new_tid = isset( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_tid'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_tid'] ) : '';
+		if ( '' !== $config->tid ) {
+			if ( '' === $new_tid || $new_tid === $config->tid ) {
+				return;
+			}
+		}
+
+		try {
+			$api                = new API( $config );
+			$user_terminal_info = $api->get_user_terminal_info();
+		} catch ( Exception $e ) {
+			echo $e->getMessage();
+			exit;
+		}
+
+		if ( 'Success' !== $user_terminal_info->status ) {
+			return;
+		}
+
+		// If TID is not selected, select first TID.
+		if ( $new_tid === '' ) {
+			$new_tid = key( reset( $user_terminal_info->terminalInfo ) );
+		}
+
+		$terminal_info = reset( $user_terminal_info->terminalInfo )->$new_tid;
+		$this->get_vpa( $config_id, $api, $terminal_info );
+
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_tid', $new_tid );
+		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_otp' );
+	}
+
+	private function get_vpa( $config_id, $api, $terminal_info ) {
+		try {
+			$qr_url = $terminal_info->payments->qr->digitalStaticQRPath;
+			if ( empty( $qr_url ) ) {
+				return;
+			}
+
+			$qrcode  = new QrReader( $qr_url, QrReader::SOURCE_TYPE_FILE, false );
+			$qr_data = $api->decode_emv_qr( $qrcode->text() );
+
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $terminal_info->companyName );
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_merchant_category_code', $terminal_info->mccCode );
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', $qr_data['26']['01'] );
+		} catch ( Exception $e ) {
+			// It's okay if we don't not get the vpa, admin will enter manually, don't do anything.
 		}
 	}
 	

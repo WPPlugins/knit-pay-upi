@@ -4,6 +4,7 @@ namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
 use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
+use Pronamic\WordPress\Pay\Admin\AdminGatewayPostType;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
 
@@ -196,6 +197,11 @@ class Integration extends UPI_Integration {
 			unset( $fields['payment_success_status'] );
 			unset( $fields['transaction_id_field'] );
 		}
+
+		// We don't want to save TID automatically, we want to handle it later in save_post function.
+		if ( doing_action( 'save_post_' . AdminGatewayPostType::POST_TYPE ) ) {
+			unset( $fields['phonepe_group_value'] );
+		}
 		
 		return $fields;
 	}
@@ -215,7 +221,7 @@ class Integration extends UPI_Integration {
 				foreach ( $group_info_list as $key => $value ) {
 					$account_array[ $value->userGroupNamespace->groupValue ] = $value->merchantName . " ({$value->userGroupNamespace->groupValue})";
 				}
-				$fields[] = [
+				$fields['phonepe_group_value'] = [
 					'section'  => 'general',
 					'meta_key' => '_pronamic_gateway_upi_qr_phonepe_group_value',
 					'title'    => __( 'Group Value', 'knit-pay-upi' ),
