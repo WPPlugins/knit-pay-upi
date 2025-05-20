@@ -63,9 +63,9 @@ class Gateway extends UPI_Gateway {
 					'tid'            => $this->config->tid,
 				]
 			);
-			
+
 			$result = $this->api->encrypt_key_rapid( $knit_pay_upi_data, true );
-			
+
 			$payment->set_meta( 'hdfc_smarthub_key', $result->data->hdfc_smarthub_data->encryption_key );
 			$payment->set_meta( 'kpp_charge_id', $result->id );
 		} catch ( Exception $e ) {

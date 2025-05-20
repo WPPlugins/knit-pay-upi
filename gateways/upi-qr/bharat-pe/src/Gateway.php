@@ -124,57 +124,55 @@ class Gateway extends UPI_Gateway {
 			}
 		}
 
-		if ( ! empty( $_POST['knit_pay_utr'] ) ) {
-			$knit_pay_utr = sanitize_text_field( $_POST['knit_pay_utr'] );
-
-			$payment->set_transaction_id( $knit_pay_utr );
-
-			$old_payment = get_pronamic_payment_by_transaction_id( $knit_pay_utr );
-
-			if ( null !== $old_payment ) {
-				$failure_reason = new FailureReason();
-				$failure_reason->set_message( 'Trying to use same UTR twice. UTR: ' . $knit_pay_utr );
-				$failure_reason->set_code( 'FRAUD' );
-				$payment->set_failure_reason( $failure_reason );
-				
-				$payment->set_status( Core_Statuses::FAILURE );
-				return;
-			}
+		if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
+			return;
 		}
+		set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 5 );
 
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 
-		$found_transaction = (object) [];
-		$expected_amount   = floatval( $payment->get_total_amount()->number_format( null, '.', '' ) );
-
-		foreach ( $transactions as $transaction ) {
-			if ( 'auto' === $this->config->payment_status_mode && 'SUCCESS' === $transaction->status && floatval( $transaction->amount ) === $expected_amount ) {
-				// check if this transaction already used.
-				$old_payment = get_pronamic_payment_by_transaction_id( $transaction->bankReferenceNo );
-
-				// if not already used, use this transaction.
-				if ( null !== $old_payment ) {
-					continue;
-				}
-
-				/*
-				* This transaction occured during the expected timeframe, amount of the transaction matches
-				* and the transaction has not been used before. So, we are assuming this this the transaction we are looking for.
-				*/
-				$payment->set_transaction_id( $transaction->bankReferenceNo );
-				$payment->set_status( Core_Statuses::SUCCESS );
-				$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $transaction, true ) . '</pre><br>' );
-
-				// This amount is paid and now can be allocated to other customer.
-				$current_amount = $payment->get_total_amount()->get_minor_units()->to_int();
-				delete_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $current_amount );
-				return;
-			} elseif ( $payment->get_transaction_id() === $transaction->bankReferenceNo ) {
-				$found_transaction = $transaction;
-			}
+		if ( ! empty( $_POST['knit_pay_utr'] ) ) {
+			$transaction_utr = sanitize_text_field( $_POST['knit_pay_utr'] );
+			$this->find_transaction_by_utr( $payment, $transactions, $transaction_utr );
+		} elseif ( 'auto' === $this->config->payment_status_mode ) {
+			// Update status of all the pending payments having time same as the current payment.
+			$this->bulk_update_status( $transactions );
+			$payment = get_pronamic_payment( $payment->get_id() );
 		}
 
+		$this->expire_old_upi_payment( $payment );
+	}
+
+	private function find_transaction_by_utr( $payment, $bharat_pe_transactions, $transaction_utr ) {
+		$payment->set_transaction_id( $transaction_utr );
+
+		$old_payment = get_pronamic_payment_by_transaction_id( $transaction_utr );
+
+		if ( null !== $old_payment ) {
+			$failure_reason = new FailureReason();
+			$failure_reason->set_message( 'Trying to use same UTR twice. UTR: ' . $transaction_utr );
+			$failure_reason->set_code( 'FRAUD' );
+			$payment->set_failure_reason( $failure_reason );
+				
+			$payment->set_status( Core_Statuses::FAILURE );
+			return;
+		}
+
+		$found_transaction = array_filter(
+			$bharat_pe_transactions,
+			function ( $transaction ) use ( $transaction_utr ) {
+				return $transaction->bankReferenceNo === $transaction_utr;
+			}
+		);
+
+		if ( 1 !== count( $found_transaction ) ) {
+			return;
+		}
+
+		$found_transaction = reset( $found_transaction );
+
 		if ( property_exists( $found_transaction, 'status' ) && 'SUCCESS' === $found_transaction->status ) {
+			$expected_amount = floatval( $payment->get_total_amount()->number_format( null, '.', '' ) );
 			if ( floatval( $found_transaction->amount ) !== $expected_amount ) {
 				$payment->set_status( Core_Statuses::FAILURE );
 				return;
@@ -182,44 +180,44 @@ class Gateway extends UPI_Gateway {
 
 			$payment->set_status( Core_Statuses::SUCCESS );
 			$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $found_transaction, true ) . '</pre><br>' );
-		} else {
-			$this->expire_old_upi_payment( $payment );
 		}
 	}
 
-	// TODO remove this function after 31 March 2025.
-	protected function make_amount_unique( Payment $payment ) {
-		$actual_amount_minor = $payment->get_total_amount()->get_minor_units()->to_int();
+	private function bulk_update_status( $bharat_pe_transactions ) {
+		foreach ( $bharat_pe_transactions as $transaction ) {
+			if ( 'SUCCESS' !== $transaction->status ) {
+				continue;
+			}
 
-		if ( get_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $actual_amount_minor ) ) {
-			$unique_amount_minor = $this->find_unique_amount( $actual_amount_minor );
-			$unique_amount       = $unique_amount_minor / 100;
-			$actual_amount       = $actual_amount_minor / 100;
-			$payment->add_note( 'Actual amount: ₹' . $actual_amount . '<br>Unique amount generated: ₹' . $unique_amount );
+			$payment = get_pronamic_payment_by_transaction_id( $transaction->bankReferenceNo );
 
-			$unique_money = new \Pronamic\WordPress\Money\Money( $unique_amount, $payment->get_total_amount()->get_currency() );
-			$payment->set_total_amount( $unique_money );
-		} else {
-			$unique_amount_minor = $actual_amount_minor;
+			if ( null !== $payment ) {
+				continue;
+			}
+
+			$amount_in_paisa = $transaction->amount * 100;
+			$payment_id      = get_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $amount_in_paisa );
+			$payment         = get_pronamic_payment( $payment_id );
+
+			$bharat_pe_data = json_decode( $payment->get_meta( 'bharat_pe_data' ) );
+			if ( $bharat_pe_data->sDate > $transaction->paymentTimestamp
+					|| $bharat_pe_data->eDate < $transaction->paymentTimestamp
+					|| floatval( $payment->get_total_amount()->number_format( null, '.', '' ) ) !== floatval( $transaction->amount ) ) {
+				continue;
+			}
+
+			/*
+			* This transaction occured during the expected timeframe, amount of the transaction matches
+			* and the transaction has not been used before. So, we are assuming this this the transaction we are looking for.
+			*/
+			$payment->set_transaction_id( $transaction->bankReferenceNo );
+			$payment->set_status( Core_Statuses::SUCCESS );
+			$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $transaction, true ) . '</pre><br>' );
+			$payment->save();
+
+			// This amount is paid and now can be allocated to other customer.
+			$current_amount = $payment->get_total_amount()->get_minor_units()->to_int();
+			delete_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $current_amount );
 		}
-
-		// Hold the amount for 15 minutes and can be allocated to other transaction if not paid.
-		set_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $unique_amount_minor, true, 15 * MINUTE_IN_SECONDS );
-	}
-
-	// TODO remove this function after 31 March 2025.
-	private function find_unique_amount( $actual_amount_minor, $retry = 1 ) {
-		if ( $retry > 10 ) {
-			throw new Exception( 'Unable to generate a unique amount. Please try again after sometime.' );
-		}
-
-		$range               = $retry ** 2;
-		$random_amount_minor = rand( -$range, $range ) + $actual_amount_minor;
-
-		if ( get_transient( 'knit_pay_upi_' . $this->config->config_id . '_' . $random_amount_minor ) ) {
-			return $this->find_unique_amount( $actual_amount_minor, ++$retry );
-		}
-
-		return $random_amount_minor;
 	}
 }
