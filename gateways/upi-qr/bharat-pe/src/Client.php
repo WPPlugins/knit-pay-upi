@@ -177,6 +177,11 @@ class Client {
 			throw new Exception( 'BharatPe for Business is not connected.' );
 		}
 
+		if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
+			return;
+		}
+		set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 6 );
+
 		$response = wp_remote_get(
 			'https://payments-tesseract.bharatpe.in/api/v1/merchant/transactions',
 			[

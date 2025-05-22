@@ -124,11 +124,6 @@ class Gateway extends UPI_Gateway {
 			}
 		}
 
-		if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
-			return;
-		}
-		set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 5 );
-
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 
 		if ( ! empty( $_POST['knit_pay_utr'] ) ) {
