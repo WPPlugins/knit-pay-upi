@@ -175,6 +175,7 @@ class Integration extends UPI_Integration {
 	protected function get_supported_template_list() {
 		return [
 			'4' => '4',
+			'5' => '5',
 		];
 	}
 

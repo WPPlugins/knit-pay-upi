@@ -200,7 +200,7 @@ class Client {
 
 		if ( true === $result->status ) {
 			return $result->data->transactions;
-		} else {
+		} elseif ( isset( $result->responseCode ) && isset( $result->responseMessage ) ) {
 			if ( '401' === $result->responseCode ) {
 				Integration::clear_config( $this->config->config_id );
 			}

@@ -35,8 +35,10 @@ class Gateway extends UPI_Gateway {
 		
 		parent::__construct( $config );
 
-		$this->payment_expiry_seconds = 300;
-		$this->enable_polling         = true;
+		$this->supports_manual_confirmation = true;
+		$this->merchant_verified            = true; // TODO: Implement merchant verification logic
+		$this->payment_expiry_seconds       = 300;
+		$this->enable_polling               = true;
 		if ( 'auto' !== $config->payment_status_mode ) {
 			$this->payment_expiry_seconds = 600;
 			$this->enable_polling         = false;

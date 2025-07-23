@@ -34,7 +34,8 @@ class Gateway extends UPI_Gateway {
 		
 		parent::__construct( $config );
 
-		$this->enable_polling = true;
+		$this->enable_polling    = true;
+		$this->merchant_verified = true; // TODO: Implement merchant verification logic
 	}
 	
 	/**
