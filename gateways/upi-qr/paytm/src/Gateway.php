@@ -116,9 +116,9 @@ class Gateway extends UPI_Gateway {
 				$payment->set_status( PaymentStatus::FAILURE );
 				return;
 			}
-			
+
 			$payment->set_transaction_id( $order_status->BANKTXNID );
-			
+
 			$payment->set_status( Core_Statuses::SUCCESS );
 			$payment->add_note( '<strong>Paytm Response:</strong><br><pre>' . print_r( $order_status, true ) . '</pre><br>' );
 		} else {

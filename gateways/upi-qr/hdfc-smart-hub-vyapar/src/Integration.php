@@ -221,7 +221,6 @@ class Integration extends UPI_Integration {
 		// Login mPIN.
 		$fields[] = [
 			'section'  => 'general',
-			'filter'   => FILTER_VALIDATE_INT,
 			'meta_key' => '_pronamic_gateway_upi_qr_hdfc_smarthub_pin',
 			'title'    => __( 'mPIN', 'knit-pay-upi' ),
 			'type'     => 'password',

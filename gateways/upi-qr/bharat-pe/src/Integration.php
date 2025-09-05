@@ -293,7 +293,7 @@ class Integration extends UPI_Integration {
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_merchant_id', $user_info->data->merchant_id );
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_token', $user_info->data->accessToken );
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $user_info->data->businessName );
-		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payment_template', '4' );
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payment_template', '5' );
 
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_otp' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_uuid' );
