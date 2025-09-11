@@ -3,8 +3,11 @@ namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
 use KnitPay\Gateways\UpiQR\Gateway as UPI_Gateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
+use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
 use Exception;
+use KnitPay\Gateways\PaymentMethods;
+use Pronamic\WordPress\Pay\Fields\TextField;
 
 /**
  * Title: HDFC SmartHub Vyapar Gateway
@@ -36,8 +39,21 @@ class Gateway extends UPI_Gateway {
 
 		$this->enable_polling    = true;
 		$this->merchant_verified = true; // TODO: Implement merchant verification logic
+
+		$this->register_upi_connect_payment_method();
 	}
-	
+
+	private function register_upi_connect_payment_method() {
+		$method = new PaymentMethod( PaymentMethods::UPI_COLLECT );
+
+		$field_customer_upi_id = new TextField( 'knit_pay_customer_upi_id' );
+		$field_customer_upi_id->set_label( __( 'UPI ID', 'knit-pay-lang' ) );
+		$field_customer_upi_id->set_required( true );
+		$field_customer_upi_id->meta_key = 'customer_upi_id';
+
+		$method->add_field( $field_customer_upi_id );
+		$this->register_payment_method( $method );
+	}
 	/**
 	 * Start.
 	 *
@@ -48,6 +64,15 @@ class Gateway extends UPI_Gateway {
 	 */
 	public function start( Payment $payment ) {
 		parent::start( $payment );
+
+		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
+			$upi_id = $payment->get_meta( 'customer_upi_id' );
+			if ( empty( $upi_id ) || ! preg_match( '/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/', $upi_id ) ) {
+				throw new Exception( 'Invalid UPI ID format.' );
+			} elseif ( '5' !== $this->config->payment_template ) {
+				throw new Exception( 'UPI Collect payment method is currently only supported with Payment Template 5.' );
+			}
+		}
 		
 		// Check connection.
 		if ( '' === $this->config->tid ) {
@@ -76,18 +101,25 @@ class Gateway extends UPI_Gateway {
 		// Refresh Session
 		$this->refresh_session();
 
-		$data    = [
+		$hdfc_payment_data = [
 			'terminalId'  => $this->config->tid,
 			'amount'      => $payment->get_total_amount()->number_format( null, '.', '' ),
 			'description' => $payment->get_description(),
 			'appTxnid'    => $payment->get_transaction_id(),
 			'pgId'        => 1,
 		];
-		$qr_data = $this->api->init_qr_pay( $data, $payment->get_meta( 'hdfc_smarthub_key' ) );
 
-		$payment->set_transaction_id( $qr_data->data['62']['05'] );
-		$payment->set_meta( 'qr_text', $qr_data->qr_text );
-		$payment->set_meta( 'hdfc_smarthub_key', $qr_data->encyption_key_data );
+		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
+			$hdfc_payment_data['payerVpa'] = $payment->get_meta( 'customer_upi_id' );
+			$payment_resonse_data          = $this->api->init_upi_collect( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
+		} else {
+			$payment_resonse_data = $this->api->init_qr_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
+
+			$payment->set_meta( 'qr_text', $payment_resonse_data->qr_text );
+		}
+
+		$payment->set_transaction_id( $payment_resonse_data->mTxnid );
+		$payment->set_meta( 'hdfc_smarthub_key', $payment_resonse_data->encyption_key_data );
 	}
 	
 	public function get_upi_qr_text( $payment ) {

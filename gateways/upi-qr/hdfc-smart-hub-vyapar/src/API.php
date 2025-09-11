@@ -107,9 +107,41 @@ class API {
 		
 		return (object) [
 			'qr_text'            => $qr_text,
-			'data'               => $qr_data,
+			'mTxnid'             => $qr_data['62']['05'],
 			'encyption_key_data' => $qr_image->encyption_key_data,
 		];
+	}
+
+	public function init_upi_collect( $data, $encyption_key_data = null ) {
+		$path = '/HDFC/OneApp/UPICollect';
+
+		$this->validate_vpa( $data, $encyption_key_data );
+		$response = $this->hdfc_post( $path, $data, $encyption_key_data );
+
+		return (object) [
+			'mTxnid'             => $response->mTxnid,
+			'encyption_key_data' => $response->encyption_key_data,
+		];
+	}
+
+	private function validate_vpa( $data, $encyption_key_data = null ) {
+		$path = '/HDFC/V9/ValidateVPA';
+
+		$data = [
+			'vpa'        => $data['payerVpa'],
+			'terminalId' => $this->tid,
+		];
+
+		try {
+			$response = $this->hdfc_post( $path, $data, $encyption_key_data );
+		} catch ( Exception $e ) {
+			if ( strpos( $e->getMessage(), 'UPI ID not available' ) !== false ) {
+				throw new Exception( 'UPI ID not available.' );
+			}
+			throw new Exception( $e->getMessage() );
+		}
+
+		return $response;
 	}
 	
 	public function get_user_terminal_info() {
@@ -227,12 +259,14 @@ class API {
 				$error = $result_data->respMsg;
 			} elseif ( isset( $result_data->respMessage ) ) {
 				$error = $result_data->respMessage;
+			} elseif ( isset( $result_data->statusMessage ) ) {
+				$error = $result_data->statusMessage;
 			} else {
 				$error = $result_data->message;
 			}
 			
 			throw new Exception( $error );
-		} elseif ( 'Success' !== $result_data->status ) {
+		} elseif ( 'Success' !== $result_data->status && 'InProgress' !== $result_data->status ) {
 			throw new Exception( $result_data->error, $result_data->status );
 		} else {
 			$result_data->encyption_key_data = $encyption_key_data;
