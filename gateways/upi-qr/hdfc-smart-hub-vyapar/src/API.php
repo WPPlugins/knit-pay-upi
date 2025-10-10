@@ -241,7 +241,7 @@ class API {
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
 			// If not json, then try to decrypt.
 			$decrypted_data = $this->decrypt( $result, $encryption_key, $aesiv );
-			
+
 			if ( $decrypted_data ) {
 				$result_data = json_decode( $decrypted_data );
 			} else {

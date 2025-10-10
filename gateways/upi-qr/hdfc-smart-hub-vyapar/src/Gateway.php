@@ -64,15 +64,6 @@ class Gateway extends UPI_Gateway {
 	 */
 	public function start( Payment $payment ) {
 		parent::start( $payment );
-
-		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
-			$upi_id = $payment->get_meta( 'customer_upi_id' );
-			if ( empty( $upi_id ) || ! preg_match( '/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/', $upi_id ) ) {
-				throw new Exception( 'Invalid UPI ID format.' );
-			} elseif ( '5' !== $this->config->payment_template ) {
-				throw new Exception( 'UPI Collect payment method is currently only supported with Payment Template 5.' );
-			}
-		}
 		
 		// Check connection.
 		if ( '' === $this->config->tid ) {
