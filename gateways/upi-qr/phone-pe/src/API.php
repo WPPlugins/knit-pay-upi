@@ -309,6 +309,8 @@ class API {
 		return [
 			'x-app-id'             => 'bd309814ea4c45078b9b25bd52a576de',
 			'x-source-type'        => 'PB_APP',
+			'x-source-platform'    => 'ANDROID',
+			'x-app-version'        => '0.4.46',
 			'x-device-fingerprint' => $this->device_fingerprint,
 			'fingerprint'          => $this->fingerprint,
 			'content-type'         => 'application/json',
