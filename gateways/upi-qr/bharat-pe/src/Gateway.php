@@ -118,8 +118,8 @@ class Gateway extends UPI_Gateway {
 			return;
 		}
 
-		if ( array_key_exists( 'status', $_REQUEST ) ) {
-			$payment_status = sanitize_text_field( $_REQUEST['status'] );
+		if ( array_key_exists( 'status', $_REQUEST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$payment_status = sanitize_text_field( $_REQUEST['status'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
 				$payment->set_status( $payment_status );
 				return;
@@ -128,8 +128,8 @@ class Gateway extends UPI_Gateway {
 
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 
-		if ( ! empty( $_POST['knit_pay_utr'] ) ) {
-			$transaction_utr = sanitize_text_field( $_POST['knit_pay_utr'] );
+		if ( ! empty( $_POST['knit_pay_utr'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$transaction_utr = sanitize_text_field( $_POST['knit_pay_utr'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$this->find_transaction_by_utr( $payment, $transactions, $transaction_utr );
 		} elseif ( 'auto' === $this->config->payment_status_mode ) {
 			// Update status of all the pending payments having time same as the current payment.
@@ -176,11 +176,17 @@ class Gateway extends UPI_Gateway {
 			}
 
 			$payment->set_status( Core_Statuses::SUCCESS );
+
+			//phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
 			$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $found_transaction, true ) . '</pre><br>' );
 		}
 	}
 
 	private function bulk_update_status( $bharat_pe_transactions ) {
+		if ( empty( $bharat_pe_transactions ) ) {
+			return;
+		}
+
 		foreach ( $bharat_pe_transactions as $transaction ) {
 			if ( 'SUCCESS' !== $transaction->status ) {
 				continue;
@@ -209,6 +215,8 @@ class Gateway extends UPI_Gateway {
 			*/
 			$payment->set_transaction_id( $transaction->bankReferenceNo );
 			$payment->set_status( Core_Statuses::SUCCESS );
+
+			//phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
 			$payment->add_note( '<strong>BharatPe Response:</strong><br><pre>' . print_r( $transaction, true ) . '</pre><br>' );
 			$payment->save();
 

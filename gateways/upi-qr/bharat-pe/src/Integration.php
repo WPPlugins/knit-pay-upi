@@ -124,8 +124,8 @@ class Integration extends UPI_Integration {
 			'value'    => site_url( 'wp-cron.php' ),
 			'readonly' => true,
 			'callback' => function () {
-				echo 'We recommend you set up WP Cron at least twice every hour to avoid session timeout. Refer to below link for more details.<br>
-                <a target="_blank" href="https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/">https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/</a>';
+				echo 'We recommend setting up WP-Cron to run at least twice per hour (every 30 minutes) to help prevent session timeouts. For reliable scheduling, configure your system task scheduler to call your site\'s <code>wp-cron.php</code>. See the documentation for details.<br>' .
+				'<a target="_blank" rel="noopener noreferrer" href="https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/">https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/</a>';
 			},
 		];
 
@@ -234,27 +234,34 @@ class Integration extends UPI_Integration {
 		if ( '' !== $this->get_meta( $config_id, 'upi_qr_bharatpe_connection_data' ) ) {
 			return;
 		}
-		
+
 		$config = $this->get_config( $config_id );
 
 		if ( '' === $config->bharatpe_session ) {
 			$api_client = new Client( $config );
-			$api_client->init_session();
+			try {
+				$api_client->init_session();
+			} catch ( Exception $e ) {
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
+			}
 		}
 
+		//phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$new_phone_number = isset( $_POST['_pronamic_gateway_upi_qr_bharatpe_phone_number'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_bharatpe_phone_number'] ) : '';
 		if ( $new_phone_number !== $config->phone_number && '' !== $new_phone_number ) {
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_phone_number', $new_phone_number );
 		}
 
+		//phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_bharatpe_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_bharatpe_otp'] ) : '';
 		if ( '' !== $otp ) {
 			try {
 				$api = new Client( $config );
 				$api->verify_otp( $otp );
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 
 			$this->get_user_info( $config_id );
@@ -268,8 +275,8 @@ class Integration extends UPI_Integration {
 				$api                = new Client( $config );
 				$request_otp_result = $api->request_otp();
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 			if ( $request_otp_result->success ) {
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_uuid', $request_otp_result->data->uuid );
@@ -286,8 +293,8 @@ class Integration extends UPI_Integration {
 			$api       = new Client( $config );
 			$user_info = $api->get_user_info();
 		} catch ( Exception $e ) {
-			echo $e->getMessage();
-			exit;
+			$this->knit_pay_post_save_notice( $e->getMessage() );
+			return;
 		}
 
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_merchant_id', $user_info->data->merchant_id );
@@ -310,8 +317,8 @@ class Integration extends UPI_Integration {
 			$api_client               = new Client( $config );
 			$bharatpe_connection_data = $api_client->get_bharatpe_connection_data();
 		} catch ( Exception $e ) {
-			echo $e->getMessage();
-			exit;
+			$this->knit_pay_post_save_notice( $e->getMessage() );
+			return;
 		}
 		
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_connection_data', $bharatpe_connection_data );
@@ -338,10 +345,10 @@ class Integration extends UPI_Integration {
 			$qr_text     = $qr_code->text();
 
 			// Parse the UPI string to get pa parameter
-			parse_str( parse_url( $qr_text, PHP_URL_QUERY ), $qr_params );
+			parse_str( wp_parse_url( $qr_text, PHP_URL_QUERY ), $qr_params );
 
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', $qr_params['pa'] );
-		} catch ( Exception $e ) {
+		} catch ( Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			// It's okay if we don't not get the vpa, admin will enter manually, don't do anything.
 		}
 	}
@@ -351,7 +358,8 @@ class Integration extends UPI_Integration {
 			$config     = $this->get_config( $config_id );
 			$api_client = new Client( $config );
 			$api_client->get_transaction_details( $this->get_meta( $config_id, 'upi_qr_bharatpe_connection_data' ) );
-		} catch ( Exception $e ) {
+		} catch ( Exception $e ) {// phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+			// Don't show error, because this might be temporary issue and it might not cause any later issue.
 		}
 	}
 	

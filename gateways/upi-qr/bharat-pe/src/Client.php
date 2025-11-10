@@ -42,7 +42,7 @@ class Client {
 
 		// Use DOMDocument to parse HTML and get csrf-token
 		$doc = new \DOMDocument();
-		@$doc->loadHTML( $html );
+		@$doc->loadHTML( $html ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		$metas = $doc->getElementsByTagName( 'meta' );
 
 		$csrf_token = '';
@@ -84,7 +84,7 @@ class Client {
 
 		if ( isset( $result->success ) && $result->success ) {
 			return $result;
-		} elseif ( property_exists( $result, 'message' ) ) {
+		} elseif ( isset( $result->message ) ) {
 			throw new Exception( $result->message );
 		}
 
