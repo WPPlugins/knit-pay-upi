@@ -189,9 +189,11 @@ class API {
 		];
 		
 		$response = $this->hdfc_post( $path, $data, $encyption_key_data );
-		
+
 		// Merging all successful transactions with mini statement trasnactions.
-		$response->transactionParams = array_merge( $mini_statements->transactionParams, $response->transactionParams );
+		if ( is_array( $mini_statements->transactionParams ) && is_array( $response->transactionParams ) ) {
+			$response->transactionParams = array_merge( $mini_statements->transactionParams, $response->transactionParams );
+		}
 		
 		return $response;
 	}

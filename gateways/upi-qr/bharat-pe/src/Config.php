@@ -13,6 +13,7 @@ use KnitPay\Gateways\UpiQR\Config as Config_UPIQR;
  * @since   1.3.0.0
  */
 class Config extends Config_UPIQR {
+	public $integration_mode;
 	public $merchant_id;
 	public $token;
 	public $payment_status_mode;

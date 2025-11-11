@@ -54,7 +54,8 @@ class Client {
 		}
 
 		if ( empty( $csrf_token ) ) {
-			throw new Exception( 'Could not retrieve CSRF token.' );
+			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_integration_mode', 'manual' );
+			throw new Exception( 'Connection in automatic mode failed, switching to manual mode.' );
 		}
 
 		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
