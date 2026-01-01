@@ -47,7 +47,7 @@ class Integration extends UPI_Integration {
 	}
 
 	/**
-	 * Get settings fields.
+	 * Get about settings fields.
 	 *
 	 * @return array
 	 */

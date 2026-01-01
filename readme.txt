@@ -2,8 +2,8 @@
 Contributors: knitpay, GautamMKGarg
 Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
-Tested up to: 6.8
-Requires PHP: 8.0
+Tested up to: 6.9
+Requires PHP: 8.1
 Stable tag: 1.7.6.0
 License: GPL-3.0-or-later
 
@@ -27,10 +27,13 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 * Freecharge (Personal UPI)
 * HDFC SmartHub Vyapar (Requires PHP 8.1 or above)
 * Paytm for Business
+* Google Pay/GPay for Business (Beta)
 * PhonePe Business (Might not work for few businesses, we will try to fix it in future updates.)
-* SBI YONO Merchant (Coming soon)
-* Amazon Pay (Personal UPI) (Coming soon)
-* Bajaj (Coming soon)
+* SBI YONO Merchant (Coming soon, contact us to get the early access)
+* Amazon Pay (Personal UPI) (Coming soon, contact us to get the early access)
+* Bajaj (Coming soon, contact us to get the early access)
+* QuintusPe Business (Coming soon, contact us to get the early access)
+* Tata Neu (Personal UPI) (Coming soon, contact us to get the early access)
 * Mobikwik (Personal UPI) (Broken, we will try to fix it in future updates.)
 
 ### Supported WordPress plugins
@@ -70,6 +73,8 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 * Team Booking
 * Tickera
 * Travel Tour Booking by GoodLayers | TourMaster
+* Tutor LMS
+* Uncannny Automator
 * VikBooking Pro
 * Vik Rent Car Pro | VikRentCar Car Rental Management System
 * WooCommerce and WooCommerce Blocks

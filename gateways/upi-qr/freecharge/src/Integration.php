@@ -38,7 +38,7 @@ class Integration extends UPI_Integration {
 	}
 	
 	/**
-	 * Get settings fields.
+	 * Get about settings fields.
 	 *
 	 * @return array
 	 */
@@ -144,7 +144,6 @@ class Integration extends UPI_Integration {
 
 		$config->hide_mobile_qr  = false;
 		$config->hide_pay_button = true;
-		$config->config_id       = $post_id;
 		
 		return $config;
 	}

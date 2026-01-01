@@ -39,7 +39,7 @@ class Integration extends UPI_Integration {
 	}
 	
 	/**
-	 * Get settings fields.
+	 * Get about settings fields.
 	 *
 	 * @return array
 	 */
@@ -283,9 +283,7 @@ class Integration extends UPI_Integration {
 		$config->phone_number       = $this->get_meta( $post_id, 'upi_qr_phonepe_phone_number' );
 		$config->user_group_id      = $this->get_meta( $post_id, 'upi_qr_phonepe_user_group_id' );
 		$config->group_value        = $this->get_meta( $post_id, 'upi_qr_phonepe_group_value' );
-		
-		$config->config_id = $post_id;
-		
+
 		return $config;
 	}
 

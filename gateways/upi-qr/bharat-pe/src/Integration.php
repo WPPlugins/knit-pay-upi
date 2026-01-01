@@ -74,8 +74,6 @@ class Integration extends UPI_Integration {
 		$config->hide_pay_button      = true;
 		$config->transaction_id_field = self::SHOW_REQUIRED_FIELD;
 
-		$config->config_id = $post_id;
-
 		if ( empty( $config->integration_mode ) ) {
 			$config->integration_mode = 'auto';
 		}
@@ -84,7 +82,7 @@ class Integration extends UPI_Integration {
 	}
 
 	/**
-	 * Get settings fields.
+	 * Get about settings fields.
 	 *
 	 * @return array
 	 */
@@ -218,7 +216,6 @@ class Integration extends UPI_Integration {
 				'type'     => 'custom',
 				'title'    => 'Steps to Integrate BharatPe',
 				'callback' => function () {
-
 					echo '<ol><li>Token and Merchant ID can be found in the Local Storage, after login at <a target="_blank" href="https://enterprise.bharatpe.in/">https://enterprise.bharatpe.in/</a></li>
                     <ul>
                         <li><a target="_blank" href="https://firefox-source-docs.mozilla.org/devtools-user/storage_inspector/local_storage_session_storage/index.html">Firefox Local Storage</a></li>

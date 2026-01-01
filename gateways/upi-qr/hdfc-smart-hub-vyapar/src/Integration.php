@@ -41,7 +41,7 @@ class Integration extends UPI_Integration {
 	}
 	
 	/**
-	 * Get settings fields.
+	 * Get about settings fields.
 	 *
 	 * @return array
 	 */
@@ -333,8 +333,6 @@ class Integration extends UPI_Integration {
 		$config->phone_number   = $this->get_meta( $post_id, 'upi_qr_hdfc_smarthub_phone_number' );
 		$config->app_version    = $this->get_meta( $post_id, 'upi_qr_hdfc_smarthub_app_version' );
 		$config->encryption_key = $this->get_meta( $post_id, 'upi_qr_hdfc_smarthub_encryption_key' );
-
-		$config->config_id = $post_id;
 
 		return $config;
 	}
