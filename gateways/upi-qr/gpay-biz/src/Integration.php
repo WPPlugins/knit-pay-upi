@@ -89,6 +89,26 @@ class Integration extends UPI_Integration {
 	}
 
 	public function get_setup_settings_fields( $fields ) {
+		if ( ! defined( 'KNIT_PAY_UPI_GPAY_BIZ' ) ) {
+			unset( $fields[2] );
+
+			// Steps to Integrate.
+			$fields[1] = [
+				'section'  => 'general',
+				'type'     => 'custom',
+				'callback' => function () {
+					echo '
+					<h1>Steps to Integrate Google Pay Business</h1>
+					<ol>
+						<li>Ultra or Mega plan is required for atleast one month to use Google Pay Business.</li>
+						<br><li><a target="_blank" href="https://www.knitpay.org/contact-us/">Contact us</a> for the integration assistance.</li>
+					</ol>';
+				},
+			];
+
+			return $fields;
+		}
+
 		$fields = $this->get_login_logout_fields( $fields );
 		
 		// WP Cron URL.
@@ -128,7 +148,7 @@ class Integration extends UPI_Integration {
 		if ( isset( $config ) && is_array( $config->cookies ) && ! empty( $config->merchant_id ) ) {
 			try {
 				$api_client = new Client( $config );
-				$api_client->get_merchant_details();
+				$api_client->check_connection();
 
 				$fields[] = [
 					'section'  => 'general',
@@ -159,23 +179,6 @@ class Integration extends UPI_Integration {
 
 			return $fields;
 		}
-
-		// Steps to Integrate.
-		/*
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'Steps to Integrate Google Pay Business',
-			'callback' => function () {
-				echo '<ol><li>Token and Merchant ID can be found in the Local Storage, after login at <a target="_blank" href="https://enterprise.bharatpe.in/">https://enterprise.bharatpe.in/</a></li>
-					<ul>
-						<li><a target="_blank" href="https://firefox-source-docs.mozilla.org/devtools-user/storage_inspector/local_storage_session_storage/index.html">Firefox Local Storage</a></li>
-						<li><a target="_blank" href="https://developer.chrome.com/docs/devtools/storage/localstorage">Chrome Local Storage</a></li>
-					</ul>
-					<br><li>Feel free to <a target="_blank" href="https://www.knitpay.org/contact-us/">contact us</a> if you need help in generating retrieving Merchant ID and Token</li>
-				  </ol>';
-			},
-		];*/
 
 		// Merchant ID.
 		$fields[] = [
@@ -224,6 +227,11 @@ class Integration extends UPI_Integration {
 	 * @return void
 	 */
 	public function save_post( $config_id ) {
+		if ( ! defined( 'KNIT_PAY_UPI_GPAY_BIZ' ) ) {
+			$this->knit_pay_post_save_notice( 'Google Pay Business is not connected. Contact us for the integration assistance.' );
+			return;
+		}
+
 		$config = $this->get_config( $config_id );
 
 		if ( '' !== $config->connection_data ) {
@@ -238,7 +246,6 @@ class Integration extends UPI_Integration {
 
 		try {
 			$this->get_gpay_biz_connection_data( $config_id );
-			$this->save_merchant_details( $config_id );
 		} catch ( Exception $e ) {
 			$this->knit_pay_post_save_notice( $e->getMessage() );
 			return;
@@ -289,7 +296,7 @@ class Integration extends UPI_Integration {
 		try {
 			$config     = $this->get_config( $config_id );
 			$api_client = new Client( $config );
-			$api_client->get_merchant_details();
+			$api_client->check_connection();
 		} catch ( Exception $e ) {
 			// phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			// Don't show error, because this might be temporary issue and it might not cause any later issue.

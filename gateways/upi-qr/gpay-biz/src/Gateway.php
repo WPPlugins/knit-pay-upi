@@ -55,7 +55,7 @@ class Gateway extends UPI_Gateway {
 		$payment->set_transaction_id( $transaction_id );
 
 		// Check connection.
-		$this->client->get_merchant_details();
+		$this->client->check_connection();
 
 		try {
 			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );

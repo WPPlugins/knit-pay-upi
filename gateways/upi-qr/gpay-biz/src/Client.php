@@ -82,6 +82,10 @@ class Client {
 		];
 	}
 
+	public function check_connection() {
+		return $this->get_transaction_details( $this->config->connection_data );
+	}
+
 	public function get_transaction_details( $gpay_data ) {
 		if ( '' === $this->config->cookies ) {
 			throw new Exception( 'GPay for Business is not connected.' );
@@ -152,7 +156,7 @@ class Client {
 			'php_version'         => PHP_VERSION,
 			'website_url'         => home_url( '/' ),
 			'data'                => [
-				'request_type' => 'merchant_details',
+				'request_type' => 'connection_data',
 				'mid'          => $this->config->merchant_id,
 			],
 		];
@@ -265,7 +269,7 @@ class Client {
 			'cookies'     => $this->config->cookies,
 		];
 
-		if ( isset( $data ) && json_validate( $data ) ) {
+		if ( isset( $data ) && null !== json_decode( $data ) && json_last_error() === JSON_ERROR_NONE ) {
 			$args['headers'] = [
 				'Content-Type' => 'application/json',
 			];

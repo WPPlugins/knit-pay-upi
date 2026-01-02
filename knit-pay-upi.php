@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.8.0.0
+ * Version: 1.8.1.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Requires Plugins: knit-pay
