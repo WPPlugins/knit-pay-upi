@@ -90,12 +90,25 @@ class API {
 		return $this->send_request( $path, $data, false );
 	}
 
+	public function check_connection() {
+		if ( '' === $this->config->cookie ) {
+			throw new Exception( 'Freecharge is not connected.' );
+		}
+
+		$data = [
+			'paymentStatus'    => 0,
+			'paymentDirection' => 0,
+		];
+
+		return $this->get_transaction_history( $data );
+	}
+
 	public function get_transaction_history( $data ) {
 		if ( '' === $this->config->cookie ) {
 			throw new Exception( 'Freecharge is not connected.' );
 		}
 
-		$path = '/thv/listv3?fcAppType=MSITE';
+		$path = '/thv/V2/listv3?fcAppType=MSITE';
 
 		return $this->send_request( $path, $data, false );
 	}

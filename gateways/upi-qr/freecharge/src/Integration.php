@@ -193,16 +193,9 @@ class Integration extends UPI_Integration {
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_is_connected', true );
 				delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_otp' );
 				delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_otp_id' );
-
-				$upi_status_data = $api->get_upi_status();
-				foreach ( $upi_status_data->vpas as $vpa_info ) {
-					if ( 'PRIMARY' === $vpa_info->status ) {
-						update_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', $vpa_info->vpa );
-					}
-				}
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 
 			return;
@@ -214,8 +207,8 @@ class Integration extends UPI_Integration {
 				$api      = new API( $config );
 				$otp_data = $api->send_otp();
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 
 			if ( isset( $otp_data->otpId ) ) {

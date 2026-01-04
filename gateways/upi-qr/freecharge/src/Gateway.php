@@ -53,7 +53,7 @@ class Gateway extends UPI_Gateway {
 
 		// Check connection.
 		try {
-			$this->api->get_upi_status();
+			$this->api->check_connection();
 		} catch ( Exception $e ) {
 			throw new Exception( $e->getMessage() );
 		}

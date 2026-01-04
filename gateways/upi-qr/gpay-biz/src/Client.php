@@ -116,6 +116,8 @@ class Client {
 					$settlement_status = 'scheduled_to_settle';
 				} elseif ( 5 === $transaction[5] ) {
 					$settlement_status = 'settled';
+				} elseif ( 8 === $transaction[5] ) {
+					$settlement_status = 'on_hold';
 				}
 			}
 
@@ -227,7 +229,7 @@ class Client {
 
 		$result_array = json_decode( $result_json, true );
 
-		if ( ! isset( $result_array ) ) {
+		if ( json_last_error() !== JSON_ERROR_NONE || ! isset( $result_array ) ) {
 			throw new Exception( 'Something went wrong.' );
 		}
 
@@ -306,10 +308,10 @@ class Client {
 		if ( 'GET' === $method ) {
 			return $response_body;
 		}
-		
+
 		// Extract JSON by removing extra characters from beginning and end of protobuf result.
 		preg_match( '/\[.*\]/s', $response_body, $matches );
-		$google_response_json = $matches[0] ?? $response_body;
+		$google_response_json = $matches[0] ?? '';
 
 		return $google_response_json;
 	}
