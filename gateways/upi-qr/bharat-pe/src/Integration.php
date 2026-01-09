@@ -207,7 +207,8 @@ class Integration extends UPI_Integration {
 				'section'  => 'general',
 				'type'     => 'custom',
 				'callback' => function () {
-					echo '<script src="' . plugins_url( '', __FILE__ ) . '/js/admin.js"></script>';},
+					echo '<script src="' . plugins_url( '', __FILE__ ) . '/js/admin.js"></script>';
+				},
 			];
 		} else {
 			// Steps to Integrate.

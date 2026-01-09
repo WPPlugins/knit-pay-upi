@@ -182,7 +182,7 @@ class Gateway extends UPI_Gateway {
 		}
 	}
 
-	private function bulk_update_status( $bharat_pe_transactions ) {
+	protected function bulk_update_status( $bharat_pe_transactions ) {
 		if ( empty( $bharat_pe_transactions ) ) {
 			return;
 		}

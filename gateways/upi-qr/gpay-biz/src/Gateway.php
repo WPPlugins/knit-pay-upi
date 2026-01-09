@@ -133,7 +133,7 @@ class Gateway extends UPI_Gateway {
 		$this->expire_old_upi_payment( $payment );
 	}
 
-	private function bulk_update_status( $gpay_transactions ) {
+	protected function bulk_update_status( $gpay_transactions ) {
 		if ( empty( $gpay_transactions ) ) {
 			return;
 		}
