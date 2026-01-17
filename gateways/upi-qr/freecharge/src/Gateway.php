@@ -105,45 +105,49 @@ class Gateway extends UPI_Gateway {
 			}
 		}
 
-		$transaction_history = $this->api->get_transaction_history( $payment->get_meta( 'freecharge_data' ) );
+		// Don't check status if already checking.
+		if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
+			return;
+		}
+		set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 6 );
 
+		$transaction_history = $this->api->get_transaction_history( $payment->get_meta( 'freecharge_data' ) );
 		if ( empty( $transaction_history->globalTransactions ) ) {
 			return;
 		}
-		
-		$found_transaction = (object) [];
-		foreach ( $transaction_history->globalTransactions as $transaction ) {
-			$payment_information_details = $transaction->billerInfo->billerMetaData[1]->sectionDetails;
+
+		$kp_transactions = [];
+		foreach ( $transaction_history->globalTransactions as $freecharge_transaction ) {
+			$fc_txn_details = $freecharge_transaction->txnDetails;
+			if ( 'CREDIT' !== $fc_txn_details->paymentDirection ) {
+				continue;
+			}
+			
+			$kp_transaction_data = [
+				'amount' => $fc_txn_details->amount,
+				'status' => Statuses::transform( $fc_txn_details->status ),
+			];
+
+			$payment_information_details = $freecharge_transaction->billerInfo->billerMetaData[1]->sectionDetails;
 			foreach ( $payment_information_details as $detail ) {
 				if ( 'Comments' === $detail->name ) {
-					if ( $detail->value === $payment->get_transaction_id() ) {
-						$found_transaction = $transaction;
-						break 2;
-					}
-					continue 2;
+					$kp_transaction_data['kp_transaction_id'] = $detail->value;
+				} elseif ( 'UPI Transaction ID' === $detail->name ) {
+					$kp_transaction_data['utr'] = $detail->value;
 				}
 			}
+			
+			$kp_transaction_data['provider_response'] = $freecharge_transaction;
+
+			$kp_transactions[] = $kp_transaction_data;
 		}
 
-		if ( property_exists( $found_transaction, 'txnDetails' ) ) {
-			$txn_details     = $found_transaction->txnDetails;
-			$expected_amount = floatval( $payment->get_total_amount()->number_format( null, '.', '' ) );
-			if ( floatval( $txn_details->amount ) !== $expected_amount ) {
-				$payment->set_status( Core_Statuses::FAILURE );
-				return;
-			}
-			
-			if ( Statuses::SUCCESS !== $txn_details->status ) {
-				$this->expire_old_upi_payment( $payment );
-			}
-			
-			$payment->set_status( Statuses::transform( $txn_details->status ) );
-			
-			if ( Core_Statuses::OPEN !== $payment->get_status() ) {
-				$payment->add_note( '<strong>FreeCharge Response:</strong><br><pre>' . print_r( $found_transaction, true ) . '</pre><br>' );
-			}
-		} else {
-			$this->expire_old_upi_payment( $payment );
-		}
+		$this->bulk_update_status( $kp_transactions );
+
+		// Get the latest status of Payment.
+		$payment = get_pronamic_payment( $payment->get_id() );
+
+		// Expire payment if old and not paid.
+		$this->expire_old_upi_payment( $payment );
 	}
 }

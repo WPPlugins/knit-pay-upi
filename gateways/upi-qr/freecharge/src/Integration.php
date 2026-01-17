@@ -190,7 +190,7 @@ class Integration extends UPI_Integration {
 			try {
 				$api        = new API( $config );
 				$login_data = $api->verify_otp( $otp );
-				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $login_data->displayName );
+				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $login_data->firstName . ' ' . $login_data->lastName );
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_is_connected', true );
 				delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_otp' );
 				delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_otp_id' );
@@ -286,5 +286,10 @@ class Integration extends UPI_Integration {
 		$button_submit_otp->output();
 		
 		printf( '<br>Enter OTP received on phone number.' );
+	}
+
+	public static function clear_config( $config_id ) {
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_is_connected', false );
+		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_cookie', '' );
 	}
 }

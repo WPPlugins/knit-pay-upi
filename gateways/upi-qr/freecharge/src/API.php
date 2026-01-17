@@ -129,8 +129,8 @@ class API {
 		);
 
 		if ( 405 === wp_remote_retrieve_response_code( $response ) ) {
-			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_freecharge_is_connected', false );
-			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_freecharge_cookie', '' );
+			Integration::clear_config( $this->config->config_id );
+
 			throw new Exception( 'Freecharge is not connected.' );
 		}
 
