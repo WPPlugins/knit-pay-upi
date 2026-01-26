@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\BharatPe;
 
-use KnitPay\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
 use Pronamic\WordPress\Http\Facades\Http;
 use Pronamic\WordPress\Pay\Payments\FailureReason;
 use Pronamic\WordPress\Pay\Payments\Payment;
@@ -37,8 +37,6 @@ class Gateway extends UPI_Gateway {
 
 		$this->show_manual_confirmation = true;
 		$this->merchant_verified        = true; // TODO: Implement merchant verification logic
-		$this->payment_expiry_seconds   = 300;
-		$this->enable_polling           = true;
 		if ( 'auto' !== $config->payment_status_mode ) {
 			$this->payment_expiry_seconds = 600;
 			$this->enable_polling         = false;
@@ -66,45 +64,15 @@ class Gateway extends UPI_Gateway {
 			$this->make_amount_unique( $payment );
 		}
 
-		try {
-			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] = wp_parse_args(
-				$knit_pay_upi_data['data'],
-				[
-					'mid'            => $this->config->merchant_id,
-					'transaction_id' => $payment->get_transaction_id(),
-				]
-			);
+		$result = $this->get_gateway_data(
+			$payment,
+			[
+				'mid' => $this->config->merchant_id,
+			]
+		);
 
-			\KnitPayPro::check_knit_pay_pro_setup();
-
-			$response = Http::post(
-				\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
-				[
-					'body'    => wp_json_encode(
-						$knit_pay_upi_data
-					),
-					'headers' => [
-						'X-RapidAPI-Host' => \KNIT_PAY_UPI_RAPIDAPI_HOST,
-						'X-RapidAPI-Key'  => get_option( 'knit_pay_pro_setup_rapidapi_key' ),
-					],
-				]
-			);
-			
-			$result = $response->json();
-			
-			if ( '403' === (string) $response->status() ) {
-				$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
-				throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
-			} elseif ( '200' !== (string) $response->status() ) {
-				throw new Exception( 'RapidAPI Error: ' . $result->message );
-			}
-
-			$payment->set_meta( 'bharat_pe_data', $result->data->bharat_pe_data );
-			$payment->set_meta( 'kpp_charge_id', $result->id );
-		} catch ( Exception $e ) {
-			throw new Exception( $e->getMessage() );
-		}
+		$payment->set_meta( 'bharat_pe_data', $result->data->bharat_pe_data );
+		$payment->set_meta( 'kpp_charge_id', $result->id );
 	}
 
 	/**
@@ -114,17 +82,7 @@ class Gateway extends UPI_Gateway {
 	 *            Payment.
 	 */
 	public function update_status( Payment $payment ) {
-		if ( PaymentStatus::SUCCESS === $payment->get_status() ) {
-			return;
-		}
-
-		if ( array_key_exists( 'status', $_REQUEST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$payment_status = sanitize_text_field( $_REQUEST['status'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
-				$payment->set_status( $payment_status );
-				return;
-			}
-		}
+		parent::update_status( $payment );
 
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 

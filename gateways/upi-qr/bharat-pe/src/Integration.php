@@ -2,7 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\BharatPe;
 
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
 use Pronamic\WordPress\Html\Element;
@@ -26,10 +26,11 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'bharat-pe',
-				'name'        => 'UPI/QR - BharatPe for Business',
-				'product_url' => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
-				'provider'    => 'bharat-pe',
+				'id'           => 'bharat-pe',
+				'name'         => 'UPI/QR - BharatPe for Business',
+				'product_url'  => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
+				'provider'     => 'bharat-pe',
+				'gateway_name' => 'BharatPe for Business',
 			]
 		);
 
@@ -81,27 +82,6 @@ class Integration extends UPI_Integration {
 		return $config;
 	}
 
-	/**
-	 * Get about settings fields.
-	 *
-	 * @return array
-	 */
-	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
-		
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'BharatPe Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the Terms and Conditions of BharatPe.';
-			},
-		];
-		
-		return $fields;
-	}
-
 	public function get_setup_settings_fields( $fields ) {
 		$fields = $this->get_login_logout_fields( $fields );
 
@@ -134,12 +114,7 @@ class Integration extends UPI_Integration {
 			},
 		];
 
-		unset( $fields['payment_instruction'] );
-		unset( $fields['mobile_payment_instruction'] );
-		unset( $fields['payment_success_status'] );
 		unset( $fields['transaction_id_field'] );
-		unset( $fields['hide_mobile_qr'] );
-		unset( $fields['hide_pay_button'] );
 		unset( $fields['merchant_category_code'] );
 
 		return $fields;
@@ -251,14 +226,6 @@ class Integration extends UPI_Integration {
 		}
 		
 		return $fields;
-	}
-
-	protected function get_supported_template_list() {
-		return [
-			'0' => 'Default',
-			'4' => '4',
-			'5' => '5',
-		];
 	}
 
 	/**

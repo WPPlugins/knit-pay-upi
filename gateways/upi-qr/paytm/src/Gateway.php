@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\Paytm;
 
-use KnitPay\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
@@ -25,16 +25,8 @@ class Gateway extends UPI_Gateway {
 	 *            Config.
 	 */
 	public function __construct( Config $config ) {     
-		// Supported features.
-		$this->supports = [
-			'payment_status_request',
-		];
-		
-		$this->config = $config;
-		
 		parent::__construct( $config );
 
-		$this->enable_polling    = true;
 		$this->merchant_verified = true; // TODO: Implement merchant verification logic
 	}
 	
@@ -49,65 +41,24 @@ class Gateway extends UPI_Gateway {
 	public function start( Payment $payment ) {
 		parent::start( $payment );
 		
-		try {
-			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] = wp_parse_args(
-				$knit_pay_upi_data['data'],
-				[
-					'mid'            => $this->config->mid,
-					'transaction_id' => $payment->get_transaction_id(),
-				]
-			);
+		$result = $this->get_gateway_data(
+			$payment,
+			[
+				'mid' => $this->config->mid,
+			]
+		);
 
-			\KnitPayPro::check_knit_pay_pro_setup();
-
-			$response = Http::post(
-				\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
-				[
-					'body'    => wp_json_encode(
-						$knit_pay_upi_data
-					),
-					'headers' => [
-						'X-RapidAPI-Host' => \KNIT_PAY_UPI_RAPIDAPI_HOST,
-						'X-RapidAPI-Key'  => get_option( 'knit_pay_pro_setup_rapidapi_key' ),
-					],
-				]
-			);
-			
-			$result = $response->json();
-			
-			if ( '403' === (string) $response->status() ) {
-				$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
-				throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
-			} elseif ( '200' !== (string) $response->status() ) {
-				throw new Exception( 'RapidAPI Error: ' . $result->message );
-			}
-
-			$payment->set_meta( 'paytm_data', $result->data->paytm_data );
-			$payment->set_meta( 'kpp_charge_id', $result->id );
-		} catch ( Exception $e ) {
-			throw new Exception( $e->getMessage() );
-		}
+		$payment->set_meta( 'paytm_data', $result->data->paytm_data );
+		$payment->set_meta( 'kpp_charge_id', $result->id );
 	}
 
 	/**
 	 * Update status of the specified payment.
 	 *
-	 * @param Payment $payment
-	 *            Payment.
+	 * @param Payment $payment Payment.
 	 */
 	public function update_status( Payment $payment ) {
-		if ( PaymentStatus::SUCCESS === $payment->get_status() ) {
-			return;
-		}
-
-		if ( array_key_exists( 'status', $_REQUEST ) ) {
-			$payment_status = sanitize_text_field( $_REQUEST['status'] );
-			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
-				$payment->set_status( $payment_status );
-				return;
-			}
-		}
+		parent::update_status( $payment );
 
 		$order_status = API::get_order_status( $payment->get_meta( 'paytm_data' ) );
 

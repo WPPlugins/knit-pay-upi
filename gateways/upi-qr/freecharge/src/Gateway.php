@@ -1,11 +1,8 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\Freecharge;
 
-use KnitPay\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
-use Pronamic\WordPress\Pay\Payments\PaymentStatus;
-use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
-use Exception;
 
 /**
  * Title: FreeCharge Gateway
@@ -25,17 +22,11 @@ class Gateway extends UPI_Gateway {
 	 *            Config.
 	 */
 	public function __construct( Config $config ) {
-		// Supported features.
-		$this->supports = [
-			'payment_status_request',
-		];
-		
-		$this->api = new API( $config );
-		
-		$this->config = $config;
 		parent::__construct( $config );
 
-		$this->enable_polling = true;
+		$this->add_support( 'bulk_payment_status_request' );
+
+		$this->api = new API( $config );
 	}
 	
 	/**
@@ -52,30 +43,17 @@ class Gateway extends UPI_Gateway {
 		$payment->set_transaction_id( $transaction_id );
 
 		// Check connection.
-		try {
-			$this->api->check_connection();
-		} catch ( Exception $e ) {
-			throw new Exception( $e->getMessage() );
-		}
+		$this->api->check_connection();
 
-		try {
-			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] =
-			wp_parse_args(
-				$knit_pay_upi_data['data'],
-				[
-					'request_type'   => 'transaction_history',
-					'transaction_id' => $payment->get_transaction_id(),
-				]
-			);
-			
-			$result = $this->api->get_request_data_rapid( $knit_pay_upi_data, true );
+		$result = $this->get_gateway_data(
+			$payment,
+			[
+				'request_type' => 'transaction_history',
+			]
+		);
 
-			$payment->set_meta( 'freecharge_data', $result->data->freecharge_data );
-			$payment->set_meta( 'kpp_charge_id', $result->id );
-		} catch ( Exception $e ) {
-			throw new Exception( $e->getMessage() );
-		}
+		$payment->set_meta( 'freecharge_data', $result->data->freecharge_data );
+		$payment->set_meta( 'kpp_charge_id', $result->id );
 	}
 
 	public function get_output_fields( Payment $payment ) {
@@ -86,31 +64,7 @@ class Gateway extends UPI_Gateway {
 		return $data;
 	}
 
-	/**
-	 * Update status of the specified payment.
-	 *
-	 * @param Payment $payment
-	 *            Payment.
-	 */
-	public function update_status( Payment $payment ) {
-		if ( Core_Statuses::SUCCESS === $payment->get_status() ) {
-			return;
-		}
-
-		if ( array_key_exists( 'status', $_REQUEST ) ) {
-			$payment_status = sanitize_text_field( $_REQUEST['status'] );
-			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
-				$payment->set_status( $payment_status );
-				return;
-			}
-		}
-
-		// Don't check status if already checking.
-		if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
-			return;
-		}
-		set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 6 );
-
+	protected function get_bulk_transaction_data( Payment $payment ) {
 		$transaction_history = $this->api->get_transaction_history( $payment->get_meta( 'freecharge_data' ) );
 		if ( empty( $transaction_history->globalTransactions ) ) {
 			return;
@@ -142,12 +96,6 @@ class Gateway extends UPI_Gateway {
 			$kp_transactions[] = $kp_transaction_data;
 		}
 
-		$this->bulk_update_status( $kp_transactions );
-
-		// Get the latest status of Payment.
-		$payment = get_pronamic_payment( $payment->get_id() );
-
-		// Expire payment if old and not paid.
-		$this->expire_old_upi_payment( $payment );
+		return $kp_transactions;
 	}
 }

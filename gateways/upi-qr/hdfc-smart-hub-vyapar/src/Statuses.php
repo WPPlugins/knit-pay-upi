@@ -5,7 +5,7 @@ namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
 
 /**
- * Title: PhonePe for Business Statuses
+ * Title: HDFC SmartHub Vyapar Statuses
  * Copyright: 2020-2025 Knit Pay
  *
  * @author  Knit Pay
@@ -18,22 +18,32 @@ class Statuses {
 	const FAILED = '4';
 
 	/**
-	 * Transform an PhonePe status to an Knit Pay status
+	 * Transform an HDFC SmartHub Vyapar status to an Knit Pay status
 	 *
 	 * @param string $status
 	 *
 	 * @return string
 	 */
-	public static function transform( $status ) {
-		switch ( $status ) {
+	public static function transform( $transaction ) {
+		$knit_pay_status = '';
+		switch ( $transaction->status ) {
 			case self::COMPLETED:
-				return Core_Statuses::SUCCESS;
+				$knit_pay_status = Core_Statuses::SUCCESS;
+				break;
 
 			case self::FAILED:
-				return Core_Statuses::FAILURE;
+				$knit_pay_status = Core_Statuses::FAILURE;
+				break;
 
 			default:
-				return Core_Statuses::OPEN;
+				$knit_pay_status = Core_Statuses::OPEN;
+				break;
 		}
+
+		if ( Core_Statuses::FAILURE == $knit_pay_status && 'Expired' === $transaction->txnmessage ) {
+			$knit_pay_status = Core_Statuses::EXPIRED;
+		}
+
+		return $knit_pay_status;
 	}
 }

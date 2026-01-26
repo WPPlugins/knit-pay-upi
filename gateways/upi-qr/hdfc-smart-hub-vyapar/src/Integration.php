@@ -3,7 +3,7 @@
 namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
 use KnitPay\Utils;
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
 use Pronamic\WordPress\Pay\Admin\AdminGatewayPostType;
 use Exception;
@@ -30,10 +30,11 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'hdfc-smart-hub-vyapar',
-				'name'        => 'UPI/QR - HDFC SmartHub Vyapar',
-				'product_url' => 'https://play.google.com/store/apps/details?id=com.hdfc.smarthub',
-				'provider'    => 'hdfc-smart-hub-vyapar',
+				'id'           => 'hdfc-smart-hub-vyapar',
+				'name'         => 'UPI/QR - HDFC SmartHub Vyapar',
+				'product_url'  => 'https://play.google.com/store/apps/details?id=com.hdfc.smarthub',
+				'provider'     => 'hdfc-smart-hub-vyapar',
+				'gateway_name' => 'HDFC SmartHub Vyapar',
 			]
 		);
 		
@@ -46,18 +47,8 @@ class Integration extends UPI_Integration {
 	 * @return array
 	 */
 	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
+		$fields = parent::get_about_settings_fields( $fields );
 
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'HDFC SmartHub Vyapar Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the Terms and Conditions of HDFC SmartHub Vyapar.';
-			},
-		];
-		
 		// Integration Steps.
 		$fields[] = [
 			'section'  => 'general',
@@ -235,12 +226,7 @@ class Integration extends UPI_Integration {
 			$fields = parent::get_setup_settings_fields( $fields );
 
 			unset( $fields['qr_code_scanner'] );
-			unset( $fields['payment_instruction'] );
-			unset( $fields['mobile_payment_instruction'] );
-			unset( $fields['payment_success_status'] );
 			unset( $fields['transaction_id_field'] );
-			unset( $fields['hide_mobile_qr'] );
-			unset( $fields['hide_pay_button'] );
 		}
 
 		// We don't want to save TID automatically, we want to handle it later in save_post function.
@@ -358,7 +344,7 @@ class Integration extends UPI_Integration {
 		parent::save_post( $config_id );
 		
 		$config = $this->get_config( $config_id );
-		
+
 		if ( '' === $config->device_id ) {
 			$device_id = self::generate_random_string( 16 );
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_device_id', $device_id );
@@ -416,7 +402,7 @@ class Integration extends UPI_Integration {
 		$this->update_terminal( $config_id );
 	}
 
-	// Update PhonePe Group/Account
+	// Update Terminal.
 	private function update_terminal( $config_id ) {
 		$config = $this->get_config( $config_id );
 

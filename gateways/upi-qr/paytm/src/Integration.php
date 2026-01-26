@@ -2,10 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\Paytm;
 
-use Pronamic\WordPress\Pay\AbstractGatewayIntegration;
-use Pronamic\WordPress\Pay\Payments\Payment;
-use Pronamic\WordPress\Pay\Payments\PaymentStatus;
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 
 /**
  * Title: PhonePe for Business Integration
@@ -25,10 +22,11 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'paytm-business',
-				'name'        => 'UPI/QR - Paytm for Business',
-				'product_url' => 'https://play.google.com/store/apps/details?id=com.paytm.business',
-				'provider'    => 'paytm-business',
+				'id'           => 'paytm-business',
+				'name'         => 'UPI/QR - Paytm for Business',
+				'product_url'  => 'https://play.google.com/store/apps/details?id=com.paytm.business',
+				'provider'     => 'paytm-business',
+				'gateway_name' => 'Paytm for Business',
 			]
 		);
 
@@ -46,27 +44,6 @@ class Integration extends UPI_Integration {
 		return $config;
 	}
 
-	/**
-	 * Get about settings fields.
-	 *
-	 * @return array
-	 */
-	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
-
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'Paytm for Business Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the Terms and Conditions of Paytm for Business.';
-			},
-		];
-		
-		return $fields;
-	}
-
 	public function get_setup_settings_fields( $fields ) {
 		// MID.
 		$fields[] = [
@@ -80,12 +57,7 @@ class Integration extends UPI_Integration {
 		
 		$fields = parent::get_setup_settings_fields( $fields );
 		
-		unset( $fields['payment_instruction'] );
-		unset( $fields['mobile_payment_instruction'] );
-		unset( $fields['payment_success_status'] );
 		unset( $fields['transaction_id_field'] );
-		unset( $fields['hide_mobile_qr'] );
-		unset( $fields['hide_pay_button'] );
 		
 		return $fields;
 	}

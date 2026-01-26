@@ -4,6 +4,7 @@ namespace KnitPayUPI\Gateways\UpiQR\GpayBiz;
 
 use Pronamic\WordPress\Http\Facades\Http;
 use Exception;
+use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 
 /**
  * Prevent loading this file directly
@@ -27,7 +28,7 @@ class Client {
 		$this->config = $config;
 	}
 
-	public function rotate_cookies() {
+	private function rotate_cookies() {
 		if ( get_transient( 'knit_pay_upi_gpay_rotate_cookies_' . $this->config->config_id ) ) {
 			return;
 		}
@@ -91,11 +92,6 @@ class Client {
 			throw new Exception( 'GPay for Business is not connected.' );
 		}
 
-		if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
-			return;
-		}
-		set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 6 );
-
 		$transactions          = $this->call_google_batchexecute( $gpay_data, 0 );
 		$formated_transactions = [];
 		
@@ -109,15 +105,18 @@ class Client {
 			}
 
 			$settlement_status = '';
-			$status            = ( isset( $transaction[10] ) && (int) $transaction[10] === 5 ) ? 'SUCCESS' : 'FAILED';
+			$status            = '';
 			if ( isset( $transaction[5] ) ) {
 				$transaction[5] = (int) $transaction[5];
 				if ( 4 === $transaction[5] ) {
 					$settlement_status = 'scheduled_to_settle';
+					$status            = PaymentStatus::SUCCESS;
 				} elseif ( 5 === $transaction[5] ) {
 					$settlement_status = 'settled';
+					$status            = PaymentStatus::SUCCESS;
 				} elseif ( 8 === $transaction[5] ) {
 					$settlement_status = 'on_hold';
+					$status            = PaymentStatus::ON_HOLD;
 				}
 			}
 
@@ -129,7 +128,7 @@ class Client {
 				$amount .= '.' . str_pad( $transaction[3][2], 9, '0', STR_PAD_LEFT );
 			}
 
-			$formated_transactions[] = [
+			$provider_response = [
 				'sender_name'        => $transaction[8][0] ?? null,
 				'sender_upi'         => $transaction[8][1] ?? '',
 				'transaction_notes'  => $transaction[9] ?? '',
@@ -140,6 +139,15 @@ class Client {
 				'creation_timestamp' => $transaction[2][0] ?? null,
 				'update_timestamp'   => $transaction[7][0] ?? null,
 				'settlement_status'  => $settlement_status,
+			];
+
+			$formated_transactions[] = [
+				'kp_transaction_id' => $provider_response['transaction_notes'],
+				'utr'               => $provider_response['utr'],
+				'amount'            => $provider_response['amount'],
+				'currency'          => $provider_response['currency'],
+				'status'            => $provider_response['status'],
+				'provider_response' => $provider_response,
 			];
 		}
 

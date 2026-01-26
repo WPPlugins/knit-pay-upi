@@ -2,7 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
 use Pronamic\WordPress\Pay\Admin\AdminGatewayPostType;
 use Exception;
@@ -28,10 +28,11 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'phonepe-business',
-				'name'        => 'UPI/QR - PhonePe Business',
-				'product_url' => 'https://play.google.com/store/apps/details?id=com.phonepe.app.business',
-				'provider'    => 'phonepe-business',
+				'id'           => 'phonepe-business',
+				'name'         => 'UPI/QR - PhonePe Business',
+				'product_url'  => 'https://play.google.com/store/apps/details?id=com.phonepe.app.business',
+				'provider'     => 'phonepe-business',
+				'gateway_name' => 'PhonePe Business',
 			]
 		);
 		
@@ -44,17 +45,7 @@ class Integration extends UPI_Integration {
 	 * @return array
 	 */
 	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
-
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'PhonePe Business Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the Terms and Conditions of PhonePe Business.';
-			},
-		];
+		$fields = parent::get_about_settings_fields( $fields );
 
 		// Integration Steps.
 		$fields[] = [
@@ -192,9 +183,6 @@ class Integration extends UPI_Integration {
 		if ( isset( $this->config ) && '' !== $this->config->refresh_token ) {
 			$fields = parent::get_setup_settings_fields( $fields );
 
-			unset( $fields['payment_instruction'] );
-			unset( $fields['mobile_payment_instruction'] );
-			unset( $fields['payment_success_status'] );
 			unset( $fields['transaction_id_field'] );
 		}
 

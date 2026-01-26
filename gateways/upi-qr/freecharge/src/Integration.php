@@ -2,7 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\Freecharge;
 
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 use Pronamic\WordPress\Html\Element;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
@@ -27,35 +27,15 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'freecharge',
-				'name'        => 'UPI/QR - FreeCharge Personal',
-				'product_url' => 'https://play.google.com/store/apps/details?id=com.freecharge.android',
-				'provider'    => 'freecharge',
+				'id'           => 'freecharge',
+				'name'         => 'UPI/QR - FreeCharge Personal',
+				'product_url'  => 'https://play.google.com/store/apps/details?id=com.freecharge.android',
+				'provider'     => 'freecharge',
+				'gateway_name' => 'Freecharge', // Set this if display name and actual name are different.
 			]
 		);
 		
 		parent::__construct( $args );
-	}
-	
-	/**
-	 * Get about settings fields.
-	 *
-	 * @return array
-	 */
-	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
-
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'Freecharge Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the Terms and Conditions of Freecharge.';
-			},
-		];
-
-		return $fields;
 	}
 	
 	public function get_setup_settings_fields( $fields ) {
@@ -64,12 +44,7 @@ class Integration extends UPI_Integration {
 		if ( isset( $this->config ) && $this->config->is_connected ) {
 			$fields = parent::get_setup_settings_fields( $fields );
 
-			unset( $fields['payment_instruction'] );
-			unset( $fields['mobile_payment_instruction'] );
-			unset( $fields['payment_success_status'] );
 			unset( $fields['transaction_id_field'] );
-			unset( $fields['hide_mobile_qr'] );
-			unset( $fields['hide_pay_button'] );
 			unset( $fields['merchant_category_code'] );
 		}
 		
@@ -84,6 +59,8 @@ class Integration extends UPI_Integration {
 		}
 		
 		if ( ! isset( $this->config ) || $this->config->is_connected ) {
+			$fields = $this->get_connection_status_field( $fields );
+
 			// Return if already logged in.
 			return $fields;
 		}
@@ -217,6 +194,12 @@ class Integration extends UPI_Integration {
 			}
 			return;
 		}
+	}
+
+	protected function is_connected() {
+		// Check connection.
+		$api = new API( $this->config );
+		$api->check_connection();
 	}
 
 	/**

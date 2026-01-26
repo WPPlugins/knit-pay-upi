@@ -52,10 +52,11 @@ class API {
 		];
 		
 		$headers = [ 'deviceid' => $this->device_id ];
-		
+
 		$response = $this->hdfc_post( $path, $data, $this->encyption_key, $headers );
 
 		$this->session_id = $response->sessionId;
+		update_post_meta( $this->config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_session_id', $response->sessionId );
 
 		return $response;
 	}
@@ -84,7 +85,7 @@ class API {
 			'authType' => 'mPin',
 			'mPin'     => $this->pin,
 		];
-		
+
 		$response = $this->hdfc_post( $path, $data, $this->encyption_key );
 		return $response;
 	}
@@ -149,7 +150,7 @@ class API {
 		
 		$data = (object) [];
 		
-		$response = $this->hdfc_post( $path, $data, $this->encyption_key );
+		$response = $this->hdfc_post( $path, $data, $this->encyption_key,[],true );
 		
 		return $response;
 	}
@@ -157,28 +158,28 @@ class API {
 	
 	public function get_mini_statement( $encyption_key_data = null ) {
 		$path = '/HDFC360/OneApp/V3/merchant-txn-detail';
-		
+
 		$data = [
 			'tidList'     => [ $this->tid ],
 			'type'        => 'terminal',
 			'serviceType' => 'miniStatement',
 			'count'       => '10',
 		];
-		
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data );
-		
+
+		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+
 		return $response;
 	}
 	
 	public function get_transaction_details( $start_date, $encyption_key_data = null ) {
 		// Fetching last 10 transactions (failed, pending, void, success).
 		$mini_statements = $this->get_mini_statement( $encyption_key_data );
-		
+
 		$path = '/HDFC360/OneApp/V3/merchant-txn-detail';
 
 		$start_date = $start_date->get_local_date()->format( 'Y-m-d' );
 		$end_data   = ( new DateTime() )->get_local_date()->format( 'Y-m-d' );
-		
+
 		$data = [
 			'tidList'   => [ $this->tid ],
 			'type'      => 'terminal',
@@ -187,26 +188,38 @@ class API {
 			'endDate'   => $end_data,
 			'count'     => '100',
 		];
-		
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data );
+
+		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
 
 		// Merging all successful transactions with mini statement trasnactions.
 		if ( is_array( $mini_statements->transactionParams ) && is_array( $response->transactionParams ) ) {
-			$response->transactionParams = array_merge( $mini_statements->transactionParams, $response->transactionParams );
+			$merged = array_merge( $mini_statements->transactionParams, $response->transactionParams );
+			$unique = array_intersect_key( $merged, array_unique( array_map( 'serialize', $merged ) ) );
+			$unique = array_values( $unique );
+
+			// Sort by sortTime in descending order.
+			usort(
+				$unique,
+				function( $a, $b ) {
+					return ( $b->sortTime ?? 0 ) <=> ( $a->sortTime ?? 0 );
+				}
+			);
+
+			$response->transactionParams = $unique;
 		}
 		
 		return $response;
 	}
 	
-	private function hdfc_post( $path, $data, $encyption_key_data = null, $headers = [] ) {
+	private function hdfc_post( $path, $data, $encyption_key_data = null, $headers = [], $allow_retry = false ) {
 		if ( isset( $encyption_key_data ) && property_exists( $encyption_key_data, 'encryption_key' ) ) {
 			$encryption_key           = $encyption_key_data->encryption_key;
 			$encrypted_encryption_key = $encyption_key_data->encrypted_encryption_key;
 		} else {
 			$encyption_key_response = $this->encrypt_key_rapid();
-			
+
 			$encyption_key_data = $encyption_key_response->encryption_key;
-			
+
 			$encryption_key           = $encyption_key_data->encryption_key;
 			$encrypted_encryption_key = $encyption_key_data->encrypted_encryption_key;
 		}
@@ -219,7 +232,7 @@ class API {
 			'IV'      => base64_encode( $aesiv ),
 			'PAYLOAD' => $payload,
 		];
-		
+
 		$headers = wp_parse_args(
 			$headers,
 			$this->get_request_headers()
@@ -233,7 +246,20 @@ class API {
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]
 		);
-		$result   = wp_remote_retrieve_body( $response );
+
+		if ( 401 === wp_remote_retrieve_response_code( $response ) && $allow_retry ) {
+			// Refresh access token.
+			$this->refresh_session();
+
+			$headers = wp_parse_args(
+				$this->get_request_headers(),
+				$headers
+			);
+
+			return $this->hdfc_post( $path, $data, $encyption_key_data, $headers );
+		}
+
+		$result = wp_remote_retrieve_body( $response );
 		
 		if ( ! isset( $result ) ) {
 			throw new Exception( 'Something went wrong. Please try again later.' );
@@ -276,13 +302,26 @@ class API {
 		}
 	}
 
+	private function refresh_session() {
+		$session_data = $this->validate_user();
+
+		if ( 'Success' === $session_data->status ) {
+			if ( 'OTP Sent' === trim( $session_data->respMessage ) ) {
+				Integration::clear_config( $this->config_id );
+				throw new Exception( 'HDFC SmartHub Vyapar is not connected' );
+			}
+
+			$this->verify_pin();
+		}
+	}
+
 	private function get_request_headers() {
 		return [
 			'sessionid'    => $this->session_id,
 			'content-type' => 'application/json',
 		];
 	}
-	
+
 	public function encrypt_key_rapid( $data = [], $return_charge_id = false ) {
 		$data = wp_parse_args(
 			$data,
@@ -299,7 +338,7 @@ class API {
 				'data'                => [],
 			]
 		);
-		
+
 		\KnitPayPro::check_knit_pay_pro_setup();
 
 		$response = Http::post(
@@ -313,9 +352,9 @@ class API {
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]
 		);
-		
+
 		$result = $response->json();
-		
+
 		if ( '403' === (string) $response->status() ) {
 			$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
 			throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
@@ -362,9 +401,9 @@ class API {
 	
 	private function encrypt( $data, $key, $iv ) {
 		$tag = '';
-		
+
 		$encrypted = openssl_encrypt( $data, 'aes-128-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, '', 16 );
-		
+
 		return base64_encode( $encrypted . $tag );
 	}
 	
@@ -372,7 +411,7 @@ class API {
 		$data = base64_decode( $data );
 		$tag  = substr( $data, strlen( $data ) - 16 );
 		$data = substr( $data, 0, strlen( $data ) - 16 );
-		
+
 		try {
 			return openssl_decrypt( $data, 'aes-128-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag );
 		} catch ( \Exception $e ) {

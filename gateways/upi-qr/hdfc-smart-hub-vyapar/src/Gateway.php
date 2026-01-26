@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
-use KnitPay\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
@@ -27,17 +27,11 @@ class Gateway extends UPI_Gateway {
 	 *            Config.
 	 */
 	public function __construct( Config $config ) {
-		// Supported features.
-		$this->supports = [
-			'payment_status_request',
-		];
-		
-		$this->api = new API( $config );
-		
-		$this->config = $config;
 		parent::__construct( $config );
 
-		$this->enable_polling    = true;
+		$this->add_support( 'bulk_payment_status_request' );
+
+		$this->api               = new API( $config );
 		$this->merchant_verified = true; // TODO: Implement merchant verification logic
 
 		$this->register_upi_connect_payment_method();
@@ -76,8 +70,7 @@ class Gateway extends UPI_Gateway {
 			wp_parse_args(
 				$knit_pay_upi_data['data'],
 				[
-					'transaction_id' => $payment->get_transaction_id(),
-					'tid'            => $this->config->tid,
+					'tid' => $this->config->tid,
 				]
 			);
 
@@ -88,9 +81,6 @@ class Gateway extends UPI_Gateway {
 		} catch ( Exception $e ) {
 			throw new Exception( $e->getMessage() );
 		}
-
-		// Refresh Session
-		$this->refresh_session();
 
 		$hdfc_payment_data = [
 			'terminalId'  => $this->config->tid,
@@ -117,25 +107,14 @@ class Gateway extends UPI_Gateway {
 		return $payment->get_meta( 'qr_text' );
 	}
 
-	/**
-	 * Update status of the specified payment.
-	 *
-	 * @param Payment $payment
-	 *            Payment.
-	 */
 	public function update_status( Payment $payment ) {
-		if ( Core_Statuses::SUCCESS === $payment->get_status() ) {
-			return;
+		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
+			$this->payment_expiry_recheck_seconds = 10800;
 		}
+		return parent::update_status( $payment );
+	}
 
-		if ( array_key_exists( 'status', $_REQUEST ) ) {
-			$payment_status = sanitize_text_field( $_REQUEST['status'] );
-			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
-				$payment->set_status( $payment_status );
-				return;
-			}
-		}
-
+	protected function get_bulk_transaction_data( Payment $payment ) {
 		if ( '' === $this->config->session_id ) {
 			throw new Exception( 'HDFC SmartHub Vyapar is not connected' );
 		}
@@ -152,50 +131,28 @@ class Gateway extends UPI_Gateway {
 			return;
 		}
 		
-		$found_transaction = (object) [];
+		$transactions = [];
 		foreach ( $transaction_data->transactionParams as $transaction ) {
-			if ( $payment->get_transaction_id() === $transaction->txnid ) {
-				$found_transaction = $transaction;
+			if ( ! property_exists( $transaction, 'status' ) ) {
+				continue;
 			}
+
+			$transactions[] = [
+				'kp_transaction_id' => $transaction->txnid,
+				'utr'               => $transaction->issuerRefNo,
+				'amount'            => $transaction->amount,
+				'status'            => Statuses::transform( $transaction ),
+				'provider_response' => $transaction,
+			];
 		}
-		
-		if ( property_exists( $found_transaction, 'status' ) ) {
-			if ( $found_transaction->amount !== $payment->get_total_amount()->number_format( null, '.', '' ) ) {
-				$payment->set_status( Core_Statuses::FAILURE );
-				return;
-			}
-			
-			if ( Statuses::COMPLETED !== $found_transaction->status ) {
-				$this->expire_old_upi_payment( $payment );
-			}
-			
-			$payment->set_status( Statuses::transform( $found_transaction->status ) );
-			
-			if ( Core_Statuses::OPEN !== $payment->get_status() ) {
-				$payment->delete_meta( 'hdfc_smarthub_key' );
-				$payment->add_note( '<strong>HDFC SmartHub Response:</strong><br><pre>' . print_r( $found_transaction, true ) . '</pre><br>' );
-			}
-		} else {
-			$this->expire_old_upi_payment( $payment );
-		}
+
+		return $transactions;
 	}
 
-	private function refresh_session() {
-		try {
-			$session_data = $this->api->validate_user();
-		} catch ( Exception $e ) {
-			throw $e;
-		}
-		
-		if ( 'Success' === $session_data->status ) {
-			if ( 'OTP Sent' === trim( $session_data->respMessage ) ) {
-				Integration::clear_config( $this->config->config_id );
-				throw new Exception( 'HDFC SmartHub Vyapar is not connected' );
-			}
-			
-			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_session_id', $session_data->sessionId );
-			
-			$this->api->verify_pin();
+	protected function before_bulk_update_save( Payment $payment, $transaction ) {
+		if ( Core_Statuses::OPEN !== $payment->get_status() ) {
+			$payment->delete_meta( 'hdfc_smarthub_key' );
+			$payment->delete_meta( 'qr_text' );
 		}
 	}
 }

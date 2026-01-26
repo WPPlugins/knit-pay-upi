@@ -2,7 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\GpayBiz;
 
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
 
@@ -24,10 +24,12 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'gpay-biz',
-				'name'        => 'UPI/QR - GPay Business (Beta)',
-				'product_url' => 'https://pay.google.com/g4b',
-				'provider'    => 'gpay-biz',
+				'id'           => 'gpay-biz',
+				'name'         => 'UPI/QR - GPay Business (Beta)',
+				'product_url'  => 'https://pay.google.com/g4b',
+				'provider'     => 'gpay-biz',
+				'gateway_name' => 'Google Pay for Business',
+				'terms_url'    => 'https://policies.google.com/terms',
 			]
 		);
 
@@ -65,27 +67,6 @@ class Integration extends UPI_Integration {
 		$config->hide_pay_button = true;
 
 		return $config;
-	}
-
-	/**
-	 * Get about settings fields.
-	 *
-	 * @return array
-	 */
-	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
-		
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'Google Pay for Business Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the <a href="https://policies.google.com/terms">Terms and Conditions</a> of Google Pay for Business.';
-			},
-		];
-		
-		return $fields;
 	}
 
 	public function get_setup_settings_fields( $fields ) {
@@ -126,13 +107,7 @@ class Integration extends UPI_Integration {
 			},
 		];*/
 
-		unset( $fields['payment_instruction'] );
-		unset( $fields['mobile_payment_instruction'] );
-		unset( $fields['payment_success_status'] );
 		unset( $fields['transaction_id_field'] );
-		unset( $fields['hide_mobile_qr'] );
-		unset( $fields['hide_pay_button'] );
-		unset( $fields['merchant_category_code'] );
 
 		return $fields;
 	}
@@ -200,14 +175,6 @@ class Integration extends UPI_Integration {
 		];
 		
 		return $fields;
-	}
-
-	protected function get_supported_template_list() {
-		return [
-			'0' => 'Default',
-			'4' => '4',
-			'5' => '5',
-		];
 	}
 
 	/**

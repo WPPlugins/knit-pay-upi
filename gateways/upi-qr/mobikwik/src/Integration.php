@@ -2,7 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\Mobikwik;
 
-use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
+use KnitPayUPI\Gateways\UpiQR\Integration as UPI_Integration;
 use KnitPay\Utils;
 use Exception;
 
@@ -24,10 +24,11 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'          => 'mobikwik',
-				'name'        => 'UPI/QR - MobiKwik Personal',
-				'product_url' => 'http://go.thearrangers.xyz/mobikwik?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
-				'provider'    => 'mobikwik',
+				'id'           => 'mobikwik',
+				'name'         => 'UPI/QR - MobiKwik Personal',
+				'product_url'  => 'http://go.thearrangers.xyz/mobikwik?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
+				'provider'     => 'mobikwik',
+				'gateway_name' => 'MobiKwik',
 			]
 		);
 
@@ -60,17 +61,7 @@ class Integration extends UPI_Integration {
 	 * @return array
 	 */
 	public function get_about_settings_fields( $fields ) {
-		$fields = $this->get_pro_about_settings_fields( $fields );
-		
-		// Terms and Conditions.
-		$fields[] = [
-			'section'  => 'general',
-			'type'     => 'custom',
-			'title'    => 'MobiKwik Terms and Conditions',
-			'callback' => function () {
-				echo 'Use this integration only if you have read and agree with the Terms and Conditions of MobiKwik.';
-			},
-		];
+		$fields = parent::get_about_settings_fields( $fields );
 
 		// Steps to Integrate.
 		$fields[] = [
@@ -159,22 +150,10 @@ class Integration extends UPI_Integration {
 			'Partially Automatic - the buyer will have to enter the UTR number to get the payment status.',
 		];
 		
-		unset( $fields['payment_instruction'] );
-		unset( $fields['mobile_payment_instruction'] );
-		unset( $fields['payment_success_status'] );
 		unset( $fields['transaction_id_field'] );
-		unset( $fields['hide_mobile_qr'] );
-		unset( $fields['hide_pay_button'] );
 		unset( $fields['merchant_category_code'] );
 
 		return $fields;
-	}
-
-	protected function get_supported_template_list() {
-		return [
-			'4' => '4',
-			'5' => '5',
-		];
 	}
 
 	/**
