@@ -181,7 +181,8 @@ class Gateway extends KnitPayGateway {
 		return $random_amount_minor;
 	}
 
-	protected function expire_old_upi_payment( Payment $payment ) {
+	// TODO: Change access level to protected after 30 Jun 2026.
+	public function expire_old_upi_payment( Payment $payment ) {
 		// Payment can be expired only if the payment current status is Pending.
 		if ( PaymentStatus::OPEN !== $payment->get_status() ) {
 			return;
@@ -207,7 +208,8 @@ class Gateway extends KnitPayGateway {
 		}
 	}
 
-	protected function knit_pay_upi_data( $payment ) {
+	// TODO: Change access level to protected after 30 Jun 2026.
+	public function knit_pay_upi_data( $payment ) {
 		return [
 			'knitpay_payment_id'  => $payment->get_id(),
 			'mode'                => $payment->get_mode(),
