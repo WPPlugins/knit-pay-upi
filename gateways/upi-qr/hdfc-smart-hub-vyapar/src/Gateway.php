@@ -11,7 +11,7 @@ use Pronamic\WordPress\Pay\Fields\TextField;
 
 /**
  * Title: HDFC SmartHub Vyapar Gateway
- * Copyright: 2020-2025 Knit Pay
+ * Copyright: 2020-2026 Knit Pay
  *
  * @author Knit Pay
  * @version 1.4.0.0

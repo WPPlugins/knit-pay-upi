@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit();
 
 /**
  * Title: Google Pay for Business API Client
- * Copyright: 2020-2025 Knit Pay
+ * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.8.0.0
@@ -41,12 +41,12 @@ class Client {
 			$params_string = $matches[1];
 			preg_match_all( '/\'[^\']*\'|"[^"]*"|-?\d+\.?\d*/', $params_string, $param_matches );
 			$init_array = array_map(
-				function( $param ) {
+				function ( $param ) {
 					// Remove quotes from string parameters
 					$param = trim( $param );
 					if ( ( $param[0] === "'" && $param[ strlen( $param ) - 1 ] === "'" ) ||
 					( $param[0] === '"' && $param[ strlen( $param ) - 1 ] === '"' ) ) {
-						  return substr( $param, 1, -1 );
+							return substr( $param, 1, -1 );
 					}
 					// Convert numeric strings to integers (convert float to int)
 					if ( is_numeric( $param ) ) {

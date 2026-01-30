@@ -8,7 +8,7 @@ use Exception;
 
 /**
  * Title: MobiKwik Integration
- * Copyright: 2020-2025 Knit Pay
+ * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.6.0.0

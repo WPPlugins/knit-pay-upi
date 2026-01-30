@@ -9,7 +9,7 @@ use Pronamic\WordPress\DateTime\DateTime;
 
 /**
  * Title: HDFC SmartHub Vyapar API
- * Copyright: 2020-2025 Knit Pay
+ * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.4.0.0
@@ -150,7 +150,7 @@ class API {
 		
 		$data = (object) [];
 		
-		$response = $this->hdfc_post( $path, $data, $this->encyption_key,[],true );
+		$response = $this->hdfc_post( $path, $data, $this->encyption_key, [], true );
 		
 		return $response;
 	}
@@ -200,7 +200,7 @@ class API {
 			// Sort by sortTime in descending order.
 			usort(
 				$unique,
-				function( $a, $b ) {
+				function ( $a, $b ) {
 					return ( $b->sortTime ?? 0 ) <=> ( $a->sortTime ?? 0 );
 				}
 			);

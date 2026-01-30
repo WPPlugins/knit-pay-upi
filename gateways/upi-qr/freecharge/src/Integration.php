@@ -9,7 +9,7 @@ use KnitPay\Utils as KnitPayUtils;
 
 /**
  * Title: FreeCharge Integration
- * Copyright: 2020-2025 Knit Pay
+ * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.7.0.0
@@ -92,7 +92,6 @@ class Integration extends UPI_Integration {
 		];
 		
 		return $fields;
-		
 	}
 	
 	/**

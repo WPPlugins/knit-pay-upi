@@ -12,7 +12,7 @@ use KnitPay\Utils as KnitPayUtils;
 
 /**
  * Title: HDFC SmartHub Vyapar Integration
- * Copyright: 2020-2025 Knit Pay
+ * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.4.0.0
@@ -202,7 +202,7 @@ class Integration extends UPI_Integration {
 				'type'     => 'custom',
 				'title'    => 'Incompatible',
 				'callback' => function () {
-					echo '<h1>' . __( 'Your current PHP version is incompatible with HDFC SmartHub integration. It requires PHP version 8.1 or above.' ) . '</h1>';
+					echo '<h1>' . __( 'Your current PHP version is incompatible with HDFC SmartHub integration. It requires PHP version 8.1 or above.', 'knit-pay-lang' ) . '</h1>';
 				},
 			];
 			return $fields;
@@ -297,7 +297,6 @@ class Integration extends UPI_Integration {
 		];
 		
 		return $fields;
-		
 	}
 	
 	/**
