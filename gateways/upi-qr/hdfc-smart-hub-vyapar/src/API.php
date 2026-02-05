@@ -93,7 +93,7 @@ class API {
 	public function init_qr_pay( $data, $encyption_key_data = null ) {
 		$path = '/HDFC/OneApp/QRPay';
 
-		$qr_image = $this->hdfc_post( $path, $data, $encyption_key_data );
+		$qr_image = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
 
 		try {
 			$qr_code = new QrReader( $qr_image->data, QrReader::SOURCE_TYPE_BLOB, false );
@@ -117,7 +117,7 @@ class API {
 		$path = '/HDFC/OneApp/UPICollect';
 
 		$this->validate_vpa( $data, $encyption_key_data );
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data );
+		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
 
 		return (object) [
 			'mTxnid'             => $response->mTxnid,
@@ -134,7 +134,7 @@ class API {
 		];
 
 		try {
-			$response = $this->hdfc_post( $path, $data, $encyption_key_data );
+			$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
 		} catch ( Exception $e ) {
 			if ( strpos( $e->getMessage(), 'UPI ID not available' ) !== false ) {
 				throw new Exception( 'UPI ID not available.' );
