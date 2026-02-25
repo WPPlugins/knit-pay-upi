@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.8.4.1
+ * Version: 1.9.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Requires Plugins: knit-pay
@@ -96,6 +96,9 @@ class KnitPayUPI_Setup {
 
 		// Freecharge.
 		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\Freecharge\Integration();
+
+		// Tata Neu.
+		$gateways[] = new \KnitPayUPI\Gateways\UpiQR\TataNeu\Integration();
 
 		// Return gateways.
 		return $gateways;

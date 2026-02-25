@@ -61,14 +61,4 @@ class Integration extends UPI_Integration {
 		
 		return $fields;
 	}
-
-	/**
-	 * Get gateway.
-	 *
-	 * @param int $post_id Post ID.
-	 * @return Gateway
-	 */
-	public function get_gateway( $config_id ) {
-		return new Gateway( $this->get_config( $config_id ) );
-	}
 }

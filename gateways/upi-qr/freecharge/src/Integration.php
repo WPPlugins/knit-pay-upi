@@ -28,7 +28,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'           => 'freecharge',
-				'name'         => 'UPI/QR - FreeCharge Personal',
+				'name'         => 'UPI/QR - FreeCharge Personal (Broken)',
 				'product_url'  => 'https://play.google.com/store/apps/details?id=com.freecharge.android',
 				'provider'     => 'freecharge',
 				'gateway_name' => 'Freecharge', // Set this if display name and actual name are different.
@@ -58,7 +58,7 @@ class Integration extends UPI_Integration {
 			$this->config = $this->get_config( $config_id );
 		}
 		
-		if ( ! isset( $this->config ) || $this->config->is_connected ) {
+		if ( isset( $this->config ) && $this->config->is_connected ) {
 			$fields = $this->get_connection_status_field( $fields );
 
 			// Return if already logged in.
@@ -123,16 +123,6 @@ class Integration extends UPI_Integration {
 		$config->hide_pay_button = true;
 		
 		return $config;
-	}
-
-	/**
-	 * Get gateway.
-	 *
-	 * @param int $post_id Post ID.
-	 * @return Gateway
-	 */
-	public function get_gateway( $config_id ) {
-		return new Gateway( $this->get_config( $config_id ) );
 	}
 	
 	/**

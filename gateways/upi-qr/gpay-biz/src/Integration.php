@@ -24,28 +24,18 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'           => 'gpay-biz',
-				'name'         => 'UPI/QR - GPay Business (Beta)',
-				'product_url'  => 'https://pay.google.com/g4b',
-				'provider'     => 'gpay-biz',
-				'gateway_name' => 'Google Pay for Business',
-				'terms_url'    => 'https://policies.google.com/terms',
+				'id'                 => 'gpay-biz',
+				'name'               => 'UPI/QR - GPay Business (Beta)',
+				'product_url'        => 'https://pay.google.com/g4b',
+				'provider'           => 'gpay-biz',
+				'gateway_name'       => 'Google Pay for Business',
+				'terms_url'          => 'https://policies.google.com/terms',
+				'short_id'           => 'gpaybiz',
+				'refresh_connection' => true,
 			]
 		);
 
 		parent::__construct( $args );
-	}
-	
-	/**
-	 * Setup gateway integration.
-	 *
-	 * @return void
-	 */
-	public function setup() {
-		parent::setup();
-		
-		// Refresh connection to keep session active.
-		add_action( 'knit_pay_upi_gpay_biz_refresh_connection', [ $this, 'refresh_connection' ], 10, 1 );
 	}
 	
 	/**
@@ -176,16 +166,6 @@ class Integration extends UPI_Integration {
 		
 		return $fields;
 	}
-
-	/**
-	 * Get gateway.
-	 *
-	 * @param int $post_id Post ID.
-	 * @return Gateway
-	 */
-	public function get_gateway( $config_id ) {
-		return new Gateway( $this->get_config( $config_id ) );
-	}
 	
 	/**
 	 * Save post.
@@ -248,11 +228,11 @@ class Integration extends UPI_Integration {
 
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_gpay_biz_connection_data', wp_slash( $gpay_biz_connection_data ) );
 
-		if ( ! as_has_scheduled_action( 'knit_pay_upi_gpay_biz_refresh_connection', [ 'config_id' => $config_id ], 'knit-pay-upi' ) ) {
+		if ( ! as_has_scheduled_action( 'knit_pay_upi_gpaybiz_refresh_connection', [ 'config_id' => $config_id ], 'knit-pay-upi' ) ) {
 			\as_schedule_recurring_action(
 				time(),
 				300,
-				'knit_pay_upi_gpay_biz_refresh_connection',
+				'knit_pay_upi_gpaybiz_refresh_connection',
 				[ 'config_id' => $config_id ],
 				'knit-pay-upi'
 			);
@@ -278,6 +258,6 @@ class Integration extends UPI_Integration {
 		delete_transient( 'knit_pay_upi_gpay_get_wiz_data_' . $config_id );
 		delete_transient( 'knit_pay_upi_gpay_rotate_cookies_' . $config_id );
 		
-		as_unschedule_all_actions( 'knit_pay_upi_gpay_biz_refresh_connection', [ 'config_id' => $config_id ], 'knit-pay-upi' );
+		as_unschedule_all_actions( 'knit_pay_upi_gpaybiz_refresh_connection', [ 'config_id' => $config_id ], 'knit-pay-upi' );
 	}
 }

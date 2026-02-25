@@ -26,27 +26,17 @@ class Integration extends UPI_Integration {
 		$args = wp_parse_args(
 			$args,
 			[
-				'id'           => 'bharat-pe',
-				'name'         => 'UPI/QR - BharatPe for Business',
-				'product_url'  => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
-				'provider'     => 'bharat-pe',
-				'gateway_name' => 'BharatPe for Business',
+				'id'                 => 'bharat-pe',
+				'name'               => 'UPI/QR - BharatPe for Business',
+				'product_url'        => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
+				'provider'           => 'bharat-pe',
+				'gateway_name'       => 'BharatPe for Business',
+				'short_id'           => 'bharatpe',
+				'refresh_connection' => true,
 			]
 		);
 
 		parent::__construct( $args );
-	}
-	
-	/**
-	 * Setup gateway integration.
-	 *
-	 * @return void
-	 */
-	public function setup() {
-		parent::setup();
-		
-		// Refresh connection to keep session active.
-		add_action( 'knit_pay_upi_bharatpe_refresh_connection', [ $this, 'refresh_connection' ], 10, 1 );
 	}
 	
 	/**
@@ -226,16 +216,6 @@ class Integration extends UPI_Integration {
 		}
 		
 		return $fields;
-	}
-
-	/**
-	 * Get gateway.
-	 *
-	 * @param int $post_id Post ID.
-	 * @return Gateway
-	 */
-	public function get_gateway( $config_id ) {
-		return new Gateway( $this->get_config( $config_id ) );
 	}
 	
 	/**

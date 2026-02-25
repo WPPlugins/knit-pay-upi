@@ -22,6 +22,8 @@ use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 class Integration extends UPI_Integration {
 	private $gateway_name;
 	private $terms_url;
+	private $refresh_connection;
+	private $short_id;
 
 	/**
 	 * Construct UPI QR integration.
@@ -31,8 +33,10 @@ class Integration extends UPI_Integration {
 	public function __construct( $args = [] ) {
 		parent::__construct( $args );
 
-		$this->gateway_name = isset( $args['gateway_name'] ) ? $args['gateway_name'] : $this->get_name();
-		$this->terms_url    = isset( $args['terms_url'] ) ? $args['terms_url'] : '';
+		$this->gateway_name       = isset( $args['gateway_name'] ) ? $args['gateway_name'] : $this->get_name();
+		$this->terms_url          = isset( $args['terms_url'] ) ? $args['terms_url'] : '';
+		$this->short_id           = isset( $args['short_id'] ) ? $args['short_id'] : $this->get_id(); // Used for Refresh connection scheduler.
+		$this->refresh_connection = isset( $args['refresh_connection'] ) ? $args['refresh_connection'] : false;
 
 		// Add Ajax listener.
 		add_action( 'wp_ajax_nopriv_knit_pay_upi_qr_payment_status_check', [ $this, 'ajax_payment_status_check' ] );
@@ -40,6 +44,20 @@ class Integration extends UPI_Integration {
 
 		// Payment status check events are scheduled after payment is expired. We want to check status once more.
 		add_action( 'knit_pay_upi_payment_status_check', [ $this, 'check_status' ], 10, 2 );
+	}
+
+	/**
+	 * Setup gateway integration.
+	 *
+	 * @return void
+	 */
+	public function setup() {
+		parent::setup();
+
+		// Refresh connection to keep session active.
+		if ( $this->refresh_connection ) {
+			add_action( 'knit_pay_upi_' . $this->short_id . '_refresh_connection', [ $this, 'refresh_connection' ], 10, 1 );
+		}
 	}
 
 	/**
@@ -246,5 +264,33 @@ class Integration extends UPI_Integration {
 
 			wp_send_json_error( $message );
 		}
+	}
+
+	/**
+	 * Get gateway.
+	 *
+	 * Dynamically instantiates the Gateway class from the child class namespace if it exists,
+	 * otherwise falls back to the base Gateway class.
+	 *
+	 * @param int $config_id Config ID.
+	 * @return Gateway|object Gateway instance from child namespace or base Gateway class.
+	 */
+	public function get_gateway( $config_id ) {
+		// Get the current class's fully qualified name
+		$integration_class = get_class( $this );
+
+		// Get the namespace of the current class
+		$namespace = substr( $integration_class, 0, strrpos( $integration_class, '\\' ) );
+
+		// Build the Gateway class name in the same namespace
+		$gateway_class = $namespace . '\\Gateway';
+
+		// Check if the Gateway class exists in the child namespace, otherwise fallback to base Gateway
+		if ( class_exists( $gateway_class ) ) {
+			return new $gateway_class( $this->get_config( $config_id ) );
+		}
+
+		// Fallback to base Gateway class
+		return new Gateway( $this->get_config( $config_id ) );
 	}
 }
