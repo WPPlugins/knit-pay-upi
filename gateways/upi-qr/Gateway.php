@@ -37,16 +37,8 @@ class Gateway extends KnitPayGateway {
 		parent::__construct( $config );
 	}
 
-	/**
-	 * Start.
-	 *
-	 * @see Core_Gateway::start()
-	 *
-	 * @param Payment $payment
-	 *            Payment.
-	 */
-	public function start( Payment $payment ) {
-		parent::start( $payment );
+	protected function validate_payment( Payment $payment ) {
+		parent::validate_payment( $payment );
 
 		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
 			$upi_id = $payment->get_meta( 'customer_upi_id' );
@@ -56,6 +48,12 @@ class Gateway extends KnitPayGateway {
 				throw new Exception( 'UPI Collect payment method is only supported for payments up to ₹2000.' );
 			} elseif ( '5' !== $this->config->payment_template ) {
 				throw new Exception( 'UPI Collect payment method is currently only supported with Payment Template 5.' );
+			}
+		} elseif ( PaymentMethods::SMS_PAYMENT_LINK === $payment->get_payment_method() ) {
+			if ( empty( $payment->get_billing_address() ) || empty( $payment->get_billing_address()->get_phone() ) ) {
+				throw new Exception( 'Phone number is required for receiving payment link via the SMS.' );
+			} elseif ( '5' !== $this->config->payment_template ) {
+				throw new Exception( 'SMS Payment Link is currently only supported with Payment Template 5.' );
 			}
 		}
 	}

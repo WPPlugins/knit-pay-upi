@@ -125,6 +125,17 @@ class API {
 		];
 	}
 
+	public function init_sms_pay( $data, $encyption_key_data = null ) {
+		$path = '/HDFC/payment/link-pay';
+
+		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+
+		return (object) [
+			'mTxnid'             => $response->mTxnid,
+			'encyption_key_data' => $response->encyption_key_data,
+		];
+	}
+
 	private function validate_vpa( $data, $encyption_key_data = null ) {
 		$path = '/HDFC/V9/ValidateVPA';
 

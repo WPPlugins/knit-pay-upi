@@ -47,6 +47,10 @@ class Gateway extends UPI_Gateway {
 
 		$method->add_field( $field_customer_upi_id );
 		$this->register_payment_method( $method );
+
+		if ( defined( 'KnitPay\Gateways\PaymentMethods::SMS_PAYMENT_LINK' ) ) {
+			$this->register_payment_method( new PaymentMethod( PaymentMethods::SMS_PAYMENT_LINK ) );
+		}
 	}
 	/**
 	 * Start.
@@ -93,6 +97,9 @@ class Gateway extends UPI_Gateway {
 		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
 			$hdfc_payment_data['payerVpa'] = $payment->get_meta( 'customer_upi_id' );
 			$payment_resonse_data          = $this->api->init_upi_collect( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
+		} elseif ( PaymentMethods::SMS_PAYMENT_LINK === $payment->get_payment_method() ) {
+			$hdfc_payment_data['customerMobileNumber'] = $payment->get_billing_address()->get_phone();
+			$payment_resonse_data                      = $this->api->init_sms_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
 		} else {
 			$payment_resonse_data = $this->api->init_qr_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
 

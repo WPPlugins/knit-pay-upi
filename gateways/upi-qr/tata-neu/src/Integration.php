@@ -74,7 +74,7 @@ class Integration extends UPI_Integration {
 		}
 
 		// Already connected, check status.
-		if ( isset( $config ) && $config->is_connected) {
+		if ( isset( $config ) && $config->is_connected ) {
 			$fields = $this->get_connection_status_field( $fields );
 
 			$fields = parent::get_setup_settings_fields( $fields );
