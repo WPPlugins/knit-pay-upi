@@ -147,7 +147,7 @@ class API {
 		try {
 			$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
 		} catch ( Exception $e ) {
-			if ( strpos( $e->getMessage(), 'UPI ID not available' ) !== false ) {
+			if ( str_contains( $e->getMessage(), 'UPI ID not available' ) ) {
 				throw new Exception( 'UPI ID not available.' );
 			}
 			throw new Exception( $e->getMessage() );

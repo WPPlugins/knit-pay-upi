@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
@@ -17,7 +17,7 @@ use Pronamic\WordPress\Pay\Fields\TextField;
  * @version 1.4.0.0
  * @since 1.4.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 	private $api;
 
 	/**
@@ -33,11 +33,11 @@ class Gateway extends UPI_Gateway {
 
 		$this->api               = new API( $config );
 		$this->merchant_verified = true; // TODO: Implement merchant verification logic
-
-		$this->register_upi_connect_payment_method();
 	}
 
-	private function register_upi_connect_payment_method() {
+	protected function register_payment_methods() {
+		parent::register_payment_methods();
+
 		$method = new PaymentMethod( PaymentMethods::UPI_COLLECT );
 
 		$field_customer_upi_id = new TextField( 'knit_pay_customer_upi_id' );
@@ -52,10 +52,11 @@ class Gateway extends UPI_Gateway {
 			$this->register_payment_method( new PaymentMethod( PaymentMethods::SMS_PAYMENT_LINK ) );
 		}
 	}
+
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.

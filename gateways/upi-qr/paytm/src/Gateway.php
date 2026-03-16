@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\Paytm;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
@@ -16,7 +16,7 @@ use Exception;
  * @version 1.0.0
  * @since 1.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 
 	/**
 	 * Constructs and initializes an UPI QR gateway
@@ -33,7 +33,7 @@ class Gateway extends UPI_Gateway {
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.

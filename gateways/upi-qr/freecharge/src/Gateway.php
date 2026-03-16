@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\Freecharge;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
 
 /**
@@ -12,7 +12,7 @@ use Pronamic\WordPress\Pay\Payments\Payment;
  * @version 1.7.0.0
  * @since 1.7.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 	private $api;
 
 	/**
@@ -32,7 +32,7 @@ class Gateway extends UPI_Gateway {
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.

@@ -29,7 +29,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'           => 'phonepe-business',
-				'name'         => 'UPI/QR - PhonePe Business',
+				'name'         => 'UPI/QR - PhonePe Business (Broken)',
 				'product_url'  => 'https://play.google.com/store/apps/details?id=com.phonepe.app.business',
 				'provider'     => 'phonepe-business',
 				'gateway_name' => 'PhonePe Business',

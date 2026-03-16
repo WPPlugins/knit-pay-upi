@@ -1,13 +1,14 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\GpayBiz;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
 use Pronamic\WordPress\Http\Facades\Http;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
 use Exception;
-
+use Pronamic\WordPress\Pay\Core\PaymentMethod;
+use KnitPay\Gateways\PaymentMethods;
 
 /**
  * Title: Google Pay Business Gateway
@@ -17,7 +18,7 @@ use Exception;
  * @version 1.8.0.0
  * @since 1.8.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 	private $client;
 
 	/**
@@ -36,10 +37,16 @@ class Gateway extends UPI_Gateway {
 		$this->client = new Client( $config );
 	}
 	
+	protected function register_payment_methods() {
+		parent::register_payment_methods();
+
+		$this->register_payment_method( new PaymentMethod( PaymentMethods::UPI_INTENT_PHONEPE ) );
+	}
+
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.

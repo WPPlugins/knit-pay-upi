@@ -1,12 +1,12 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\TataNeu;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
+use Exception;
+use KnitPay\Gateways\PaymentMethods;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
+use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
-use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
-use Exception;
-
 
 /**
  * Title: Tata Neu Business Gateway
@@ -16,7 +16,7 @@ use Exception;
  * @version 1.9.0.0
  * @since 1.9.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 	private $client;
 
 	/**
@@ -36,7 +36,7 @@ class Gateway extends UPI_Gateway {
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.
@@ -58,6 +58,12 @@ class Gateway extends UPI_Gateway {
 
 		$payment->set_meta( 'tata_neu_data', $result->data->tata_neu_data );
 		$payment->set_meta( 'kpp_charge_id', $result->id );
+	}
+
+	protected function register_payment_methods() {
+		parent::register_payment_methods();
+
+		$this->register_payment_method( new PaymentMethod( PaymentMethods::UPI_INTENT_PHONEPE ) );
 	}
 
 	public function get_output_fields( Payment $payment ) {

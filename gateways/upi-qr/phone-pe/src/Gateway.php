@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Exception;
@@ -14,7 +14,7 @@ use Exception;
  * @version 1.2.0.0
  * @since 1.2.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 	private $api;
 
 	/**
@@ -34,7 +34,7 @@ class Gateway extends UPI_Gateway {
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.
@@ -103,7 +103,7 @@ class Gateway extends UPI_Gateway {
 		try {
 			$token_data = $this->api->refresh_token();
 		} catch ( Exception $e ) {
-			if ( false !== strpos( $e->getMessage(), 'Authorization failed' ) ) {
+			if ( str_contains( $e->getMessage(), 'Please login' ) || str_contains( $e->getMessage(), 'Authorization failed' ) ) {
 				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_device_fingerprint' );
 				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_fingerprint' );
 				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token' );

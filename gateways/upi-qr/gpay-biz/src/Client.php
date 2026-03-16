@@ -297,7 +297,7 @@ class Client {
 			Integration::clear_config( $this->config->config_id );
 
 			// If redirected to profiles page, clear merchant ID and throw error.
-			if ( false !== strpos( wp_remote_retrieve_header( $response, 'location' ), 'profiles' ) ) {
+			if ( str_contains( wp_remote_retrieve_header( $response, 'location' ), 'profiles' ) ) {
 				delete_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_gpay_biz_merchant_id' );
 				throw new Exception( 'Provided merchant ID is incorrect.' );
 			}

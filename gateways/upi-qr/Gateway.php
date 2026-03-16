@@ -6,7 +6,7 @@ use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Exception;
 use KnitPay\Gateways\PaymentMethods;
 use Pronamic\WordPress\Http\Facades\Http;
-use KnitPay\Gateways\UpiQR\Gateway as KnitPayGateway;
+use KnitPay\Gateways\UpiQR\Gateway as UPIGateway;
 
 /**
  * Title: Knit Pay UPI Parent Gateway
@@ -16,7 +16,7 @@ use KnitPay\Gateways\UpiQR\Gateway as KnitPayGateway;
  * @version 1.9.0.0
  * @since 1.9.0.0
  */
-class Gateway extends KnitPayGateway {
+class KnitPayUPIGateway extends UPIGateway {
 	protected $payment_expiry_seconds         = 300;
 	protected $payment_expiry_recheck_seconds = 900;
 
@@ -35,6 +35,11 @@ class Gateway extends KnitPayGateway {
 		$this->enable_polling = true;
 
 		parent::__construct( $config );
+
+		$this->register_payment_methods();
+	}
+
+	protected function register_payment_methods() {
 	}
 
 	protected function validate_payment( Payment $payment ) {

@@ -1,14 +1,13 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\BharatPe;
 
-use KnitPayUPI\Gateways\UpiQR\Gateway as UPI_Gateway;
-use Pronamic\WordPress\Http\Facades\Http;
+use Exception;
+use KnitPay\Gateways\PaymentMethods;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
+use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\FailureReason;
 use Pronamic\WordPress\Pay\Payments\Payment;
-use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
-use Exception;
-
 
 /**
  * Title: BharatPe Gateway
@@ -18,7 +17,7 @@ use Exception;
  * @version 1.6.1.0
  * @since 1.3.0.0
  */
-class Gateway extends UPI_Gateway {
+class Gateway extends KnitPayUPIGateway {
 	private $client;
 
 	/**
@@ -48,7 +47,7 @@ class Gateway extends UPI_Gateway {
 	/**
 	 * Start.
 	 *
-	 * @see UPI_Gateway::start()
+	 * @see KnitPayUPIGateway::start()
 	 *
 	 * @param Payment $payment
 	 *            Payment.
@@ -73,6 +72,12 @@ class Gateway extends UPI_Gateway {
 
 		$payment->set_meta( 'bharat_pe_data', $result->data->bharat_pe_data );
 		$payment->set_meta( 'kpp_charge_id', $result->id );
+	}
+
+	protected function register_payment_methods() {
+		parent::register_payment_methods();
+
+		$this->register_payment_method( new PaymentMethod( PaymentMethods::UPI_INTENT_PHONEPE ) );
 	}
 
 	/**
