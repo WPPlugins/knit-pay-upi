@@ -4,7 +4,7 @@ Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.9.1.0
+Stable tag: 1.9.2.0
 License: GPL-3.0-or-later
 
 Knit Pay UPI simplifies UPI QR code integration for your website and updates the payment status as soon as your customer completes the transaction.
@@ -27,13 +27,13 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 * Google Pay/GPay for Business (Beta)
 * HDFC SmartHub Vyapar
 * Paytm for Business
+* PhonePe Business
 * Tata Neu (Personal UPI) (Beta)
 * SBI YONO Merchant (Coming soon, contact us to get the early access)
 * Amazon Pay (Personal UPI) (Coming soon, contact us to get the early access)
 * Bajaj (Coming soon, contact us to get the early access)
 * QuintusPe Business (Coming soon, contact us to get the early access)
 * Mobikwik (Personal UPI) (Broken, we will try to fix it in future updates.)
-* PhonePe Business (Broken, we will try to fix it in future updates.)
 * Freecharge (Personal UPI) (Broken, Freecharge is not providing realtime transaction status.)
 
 ### Supported WordPress plugins

@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\Mobikwik;
 
-use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway;
 use Pronamic\WordPress\Http\Facades\Http;
 use Pronamic\WordPress\Pay\Payments\FailureReason;
 use Pronamic\WordPress\Pay\Payments\Payment;

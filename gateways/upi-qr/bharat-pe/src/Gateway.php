@@ -3,7 +3,7 @@ namespace KnitPayUPI\Gateways\UpiQR\BharatPe;
 
 use Exception;
 use KnitPay\Gateways\PaymentMethods;
-use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway;
 use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\FailureReason;
 use Pronamic\WordPress\Pay\Payments\Payment;

@@ -1,7 +1,7 @@
 <?php
 namespace KnitPayUPI\Gateways\UpiQR\GpayBiz;
 
-use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway as KnitPayUPIGateway;
+use KnitPayUPI\Gateways\UpiQR\KnitPayUPIGateway;
 use Pronamic\WordPress\Http\Facades\Http;
 use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;

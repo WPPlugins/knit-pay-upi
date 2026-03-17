@@ -39,7 +39,7 @@ class API {
 	}
 	
 	public function send_otp() {
-		$path      = '/apis/merchant-insights/v3/auth/sendOtp';
+		$path      = '/apis/merchant-insights/v5/auth/sendOtp';
 		$data      = [
 			'type'              => 'OTP',
 			'phoneNumber'       => $this->phone_number,
@@ -96,7 +96,7 @@ class API {
 	}
 
 	public function login( $otp ) {
-		$path = '/apis/merchant-insights/v3/auth/login';
+		$path = '/apis/merchant-insights/v5/auth/login';
 
 		$data      = [
 			'type'              => 'OTP',
@@ -154,8 +154,8 @@ class API {
 		$path = '/apis/merchant-insights/v1/user/merchant/groupInfoList';
 
 		$headers                           = $this->get_request_headers();
-		$headers['authorization']          = "Bearer {$this->token}";
-		$headers['x-request-sdk-checksum'] = 'Yi1iLVFueXBiZi1iYStKNzA4NGRhUnVoLWZkNVB1U0l1MENPOVY1UEZLNWczSnFTbEl6bjVYZjZ6SkpBS1R6a003MnBpMXFjUlFOSytISWQ2SExxU0dZRjV1OTZqaXdCQ0ZueElRPT0=';
+		$headers['authorization']          = "O-Bearer {$this->token}";
+		$headers['x-request-sdk-checksum'] = 'NjhjNDZmV0liY2I4am9JUi0xODdBS3JQNy1hY283TFNyb3RyTHNmN1p4U2Y0Z1p3Q1o1TUhRTVZaNGV1aEJacnp1TWFiN0tYUXF4dGxjaVczNnRSQngrblhuRGZsMVNCZUswcmd3PT0=';
 
 		$response = wp_remote_get(
 			$this->get_endpoint() . $path,
@@ -178,7 +178,17 @@ class API {
 		throw new Exception( 'Something went wrong. Please try again later.' );
 	}
 
+	/**
+	 * Update session
+	 *
+	 * @return object
+	 */
 	public function update_session() {
+		// Don't update session if user_group_id is empty.
+		if ( empty( $this->user_group_id ) ) {
+			return $this->refresh_token();
+		}
+
 		$path      = '/apis/merchant-insights/v1/user/updateSession';
 		$data      = [
 			'userGroupId' => $this->user_group_id,
@@ -197,7 +207,7 @@ class API {
 		$phonepe_cs = $this->get_rapid_api_cs( $cs_data );
 
 		$headers                           = $this->get_request_headers();
-		$headers['authorization']          = "Bearer {$this->token}";
+		$headers['authorization']          = "O-Bearer {$this->token}";
 		$headers['x-request-sdk-checksum'] = $phonepe_cs;
 
 		$response = wp_remote_post(
@@ -225,6 +235,11 @@ class API {
 		throw new Exception( 'Something went wrong. Please try again later.' );
 	}
 
+	/**
+	 * Refresh token
+	 *
+	 * @return object
+	 */
 	public function refresh_token() {
 		$path      = '/apis/merchant-insights/v1/auth/refresh';
 		$json_data = '{}';
@@ -248,7 +263,7 @@ class API {
 		if ( isset( $result->code ) ) {
 			throw new Exception( $result->message );
 		}
-		
+
 		if ( isset( $result->token ) ) {
 			if ( $result->expiresAt > 1e10 ) {
 				$result->expiresAt = intdiv( $result->expiresAt, 1000 );// Convert milliseconds to seconds
@@ -271,9 +286,9 @@ class API {
 			'transactionTypeFilters' => [],
 		];
 		$json_data = wp_json_encode( $data );
-		
+
 		$headers                           = $this->get_request_headers();
-		$headers['authorization']          = "Bearer {$this->token}";
+		$headers['authorization']          = "O-Bearer {$this->token}";
 		$headers['x-request-sdk-checksum'] = $status_cs;
 
 		$response = wp_remote_post(
@@ -310,7 +325,7 @@ class API {
 			'x-app-id'             => 'bd309814ea4c45078b9b25bd52a576de',
 			'x-source-type'        => 'PB_APP',
 			'x-source-platform'    => 'ANDROID',
-			'x-app-version'        => '0.4.46',
+			'x-app-version'        => '0.5.28',
 			'x-device-fingerprint' => $this->device_fingerprint,
 			'fingerprint'          => $this->fingerprint,
 			'content-type'         => 'application/json',

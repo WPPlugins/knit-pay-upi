@@ -29,7 +29,7 @@ class Integration extends UPI_Integration {
 			$args,
 			[
 				'id'           => 'phonepe-business',
-				'name'         => 'UPI/QR - PhonePe Business (Broken)',
+				'name'         => 'UPI/QR - PhonePe Business',
 				'product_url'  => 'https://play.google.com/store/apps/details?id=com.phonepe.app.business',
 				'provider'     => 'phonepe-business',
 				'gateway_name' => 'PhonePe Business',
@@ -262,7 +262,7 @@ class Integration extends UPI_Integration {
 	public function get_config( $post_id ) {
 		$config = new Config();
 		$config->copy_properties( parent::get_config( $post_id ) );
-		
+
 		$config->refresh_token      = $this->get_meta( $post_id, 'upi_qr_phonepe_refresh_token' );
 		$config->token              = $this->get_meta( $post_id, 'upi_qr_phonepe_token' );
 		$config->expires_at         = $this->get_meta( $post_id, 'upi_qr_phonepe_expires_at' );
@@ -287,19 +287,11 @@ class Integration extends UPI_Integration {
 		$config = $this->get_config( $config_id );
 		
 		if ( '' === $config->device_fingerprint ) {
-			$mom = self::generate_random_string( 16 );
-			$mon = self::generate_random_string( 64 );
+			$s1 = substr( hash( 'sha256', self::generate_random_number( 13 ) ), 0, 32 );
+			$s2 = substr( hash( 'sha256', self::generate_random_number( 19 ) ), 0, 32 );
 			
-			$db  = self::generate_random_number( 13 );
-			$nom = self::generate_random_number( 19 );
-			
-			$datahash  = hash( 'sha256', $nom );
-			$aa        = substr( "$datahash", 0, 32 );
-			$datahassh = hash( 'sha256', $db );
-			$aa2       = substr( "$datahassh", 0, 32 );
-			
-			$device_fingerprint = $mom . 'c2RtNjM2-cWNvbQ-';
-			$fingerprint        = "$aa2.$aa.Xiaomi.$mon";
+			$device_fingerprint = self::generate_random_string( 16 ) . 'c2RtNjM2-cWNvbQ-';
+			$fingerprint        = "$s1.$s2.Xiaomi" . self::generate_random_string( 64 );
 			
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_device_fingerprint', $device_fingerprint );
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_fingerprint', $fingerprint );
@@ -367,7 +359,9 @@ class Integration extends UPI_Integration {
 		}
 		foreach ( $group_info_list as $value ) {
 			if ( '' === $config->group_value || $value->userGroupNamespace->groupValue === $new_group_value ) {
-				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_user_group_id', $value->userGroupNamespace->userRole->userGroupId );
+				if ( isset( $value->userGroupNamespace->userRole->userGroupId ) ) {
+					update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_user_group_id', $value->userGroupNamespace->userRole->userGroupId );
+				}
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_group_value', $value->userGroupNamespace->groupValue );
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $value->merchantName );
 
