@@ -3,6 +3,11 @@
 		"automattic/jetpack-autoloader" : "^3.0",
 		"khanamiryan/qrcode-detector-decoder" : "^2.0"
 	},
+	"autoload": {
+		"psr-4": {
+            "KnitPayUPI\\Gateways\\UpiQR\\": "gateways/UpiQR"
+        }
+	},
 	"config" : {
 		"platform-check" : false,
 		"sort-packages" : true,

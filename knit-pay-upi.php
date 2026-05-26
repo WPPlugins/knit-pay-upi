@@ -4,7 +4,7 @@
  * Plugin URI: https://www.knitpay.org
  * Description: Add support of UPI Business apps in Knit Pay
  *
- * Version: 1.9.2.0
+ * Version: 1.9.3.0-beta.1
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Requires Plugins: knit-pay
@@ -47,27 +47,7 @@ function knit_pay_upi_dependency_check() {
 		return;
 	}
 
-	require_once 'gateways/upi-qr/Integration.php';
-	require_once 'gateways/upi-qr/Gateway.php';
 	new KnitPayUPI_Setup();
-}
-
-spl_autoload_register( 'knit_pay_upi_dependency_autoload' );
-function knit_pay_upi_dependency_autoload( $class ) {
-	if ( preg_match( '/^KnitPayUPI\\\\(.+)?([^\\\\]+)$/U', ltrim( $class, '\\' ), $match ) ) {
-		$extension_dir = KNIT_PAY_UPI_DIR . strtolower( str_replace( '\\', DIRECTORY_SEPARATOR, preg_replace( '/([a-z])([A-Z])/', '$1-$2', $match[1] ) ) );
-		if ( ! is_dir( $extension_dir ) ) {
-			$extension_dir = KNIT_PAY_UPI_DIR . strtolower( str_replace( '\\', DIRECTORY_SEPARATOR, preg_replace( '/([a-z])([A-Z])/', '$1$2', $match[1] ) ) );
-		}
-		
-		$file = $extension_dir
-		. 'src' . DIRECTORY_SEPARATOR
-		. $match[2]
-		. '.php';
-		if ( is_readable( $file ) ) {
-			require_once $file;
-		}
-	}
 }
 
 class KnitPayUPI_Setup {
