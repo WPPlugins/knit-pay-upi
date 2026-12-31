@@ -87,7 +87,9 @@ class Gateway extends KnitPayUPIGateway {
 	 *            Payment.
 	 */
 	public function update_status( Payment $payment ) {
-		parent::update_status( $payment );
+		if ( parent::update_status( $payment ) ) {
+			return;
+		}
 
 		$transactions = $this->client->get_transaction_details( $payment->get_meta( 'bharat_pe_data' ) );
 

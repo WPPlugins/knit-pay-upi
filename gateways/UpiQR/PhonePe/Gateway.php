@@ -30,7 +30,7 @@ class Gateway extends KnitPayUPIGateway {
 
 		$this->add_support( 'bulk_payment_status_request' );
 
-		$this->api = new API( $config );
+		$this->api = new Client( $config );
 
 		$this->merchant_verified = true; // TODO: Implement merchant verification logic
 	}

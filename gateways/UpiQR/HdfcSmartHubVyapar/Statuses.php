@@ -9,8 +9,8 @@ use Pronamic\WordPress\Pay\Payments\PaymentStatus as Core_Statuses;
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
- * @version 1.2.0.0
- * @since   1.2.0.0
+ * @version 1.4.0.0
+ * @since   1.4.0.0
  */
 class Statuses {
 	const COMPLETED = '3';

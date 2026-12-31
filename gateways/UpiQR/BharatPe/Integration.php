@@ -5,7 +5,6 @@ namespace KnitPayUPI\Gateways\UpiQR\BharatPe;
 use KnitPayUPI\Gateways\UpiQR\KnitPayUPIIntegration;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
-use Pronamic\WordPress\Html\Element;
 use Zxing\QrReader;
 
 /**
@@ -13,7 +12,7 @@ use Zxing\QrReader;
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
- * @version 1.6.1.0
+ * @version 1.9.5.0
  * @since   1.3.0.0
  */
 class Integration extends KnitPayUPIIntegration {
@@ -28,7 +27,7 @@ class Integration extends KnitPayUPIIntegration {
 			[
 				'id'                 => 'bharat-pe',
 				'name'               => 'UPI/QR - BharatPe for Business',
-				'product_url'        => 'http://go.thearrangers.xyz/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
+				'product_url'        => 'http://go.thelogicbridge.com/bharatpe?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
 				'provider'           => 'bharat-pe',
 				'gateway_name'       => 'BharatPe for Business',
 				'short_id'           => 'bharatpe',
@@ -60,6 +59,7 @@ class Integration extends KnitPayUPIIntegration {
 		$config->phone_number     = $this->get_meta( $post_id, 'upi_qr_bharatpe_phone_number' );
 		$config->csrf_token       = $this->get_meta( $post_id, 'upi_qr_bharatpe_csrf_token' );
 		$config->bharatpe_session = $this->get_meta( $post_id, 'upi_qr_bharatpe_bharatpe_session' );
+		$config->xsrf_token       = $this->get_meta( $post_id, 'upi_qr_bharatpe_xsrf_token' );
 		$config->uuid             = $this->get_meta( $post_id, 'upi_qr_bharatpe_uuid' );
 
 		$config->hide_mobile_qr       = false;
@@ -115,42 +115,19 @@ class Integration extends KnitPayUPIIntegration {
 		// Connection Status.
 		$config_id = KnitPayUtils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {
-			$config = $this->get_config( $config_id );
+			$this->config = $this->get_config( $config_id );
 		}
-		if ( isset( $config ) && '' !== $config->token ) {
-			try {
-				$api_client = new Client( $config );
-				$api_client->get_transaction_details( $this->get_meta( $config_id, 'upi_qr_bharatpe_connection_data' ) );
+		if ( isset( $this->config ) && '' !== $this->config->token ) {
+			$fields = $this->get_connection_status_field( $fields, $is_connected, 'Please ensure that the provided merchant ID and token are accurate.' );
 
-				$fields[] = [
-					'section'  => 'general',
-					'type'     => 'custom',
-					'title'    => 'Connected',
-					'callback' => function () {
-						echo '<span class="dashicons dashicons-yes"></span>';
-					},
-				];
-			} catch ( Exception $e ) {
-				$fields[] = [
-					'section'  => 'general',
-					'type'     => 'custom',
-					'title'    => 'Connected',
-					'callback' => function () {
-						echo '<span class="dashicons dashicons-no"></span>';
-					},
-				];
-				
-				$message = '<strong>Knit Pay</strong> - The connection to BharatPe could not be established. Please ensure that the provided merchant ID and token are accurate.';
-				wp_admin_notice( $message, [ 'type' => 'error' ] );
-				return $fields;
+			if ( $is_connected ) {
+				$fields = parent::get_setup_settings_fields( $fields );
 			}
-			
-			$fields = parent::get_setup_settings_fields( $fields );
 
 			return $fields;
 		}
 
-		if ( 'auto' === $config->integration_mode ) {
+		if ( 'auto' === $this->config->integration_mode ) {
 			// Registered Phone.
 			$fields[] = [
 				'section'  => 'general',
@@ -168,12 +145,12 @@ class Integration extends KnitPayUPIIntegration {
 				'callback' => [ $this, 'field_submit_otp' ],
 			];
 
-			// Load admin.js Javascript
+			// Load shared OTP admin script.
 			$fields[] = [
 				'section'  => 'general',
 				'type'     => 'custom',
 				'callback' => function () {
-					echo '<script src="' . plugins_url( '', __FILE__ ) . '/js/admin.js"></script>';
+					$this->enqueue_otp_admin_script( 'bharatpe', 4 );
 				},
 			];
 		} else {
@@ -183,13 +160,16 @@ class Integration extends KnitPayUPIIntegration {
 				'type'     => 'custom',
 				'title'    => 'Steps to Integrate BharatPe',
 				'callback' => function () {
-					echo '<ol><li>Token and Merchant ID can be found in the Local Storage, after login at <a target="_blank" href="https://enterprise.bharatpe.in/">https://enterprise.bharatpe.in/</a></li>
+					printf(
+						'<ol><li>Token and Merchant ID can be found in the Local Storage, after login at <a target="_blank" href="%1$s">%1$s</a></li>
                     <ul>
                         <li><a target="_blank" href="https://firefox-source-docs.mozilla.org/devtools-user/storage_inspector/local_storage_session_storage/index.html">Firefox Local Storage</a></li>
                         <li><a target="_blank" href="https://developer.chrome.com/docs/devtools/storage/localstorage">Chrome Local Storage</a></li>
                     </ul>
                     <br><li>Feel free to <a target="_blank" href="https://www.knitpay.org/contact-us/">contact us</a> if you need help in generating retrieving Merchant ID and Token</li>
-                  </ol>';
+                  </ol>',
+						esc_url( Client::BASE_URL )
+					);
 				},
 			];
 
@@ -226,6 +206,8 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function save_post( $config_id ) {
+		parent::save_post( $config_id );
+
 		if ( '' !== $this->get_meta( $config_id, 'upi_qr_bharatpe_connection_data' ) ) {
 			return;
 		}
@@ -234,12 +216,12 @@ class Integration extends KnitPayUPIIntegration {
 
 		// Don't do anything if manual mode is activated.
 		if ( 'manual' === $config->integration_mode ) {
-			$this->get_vpa( $config_id );
 			$this->get_bharatpe_connection_data( $config_id );
+			$this->get_vpa( $config_id );
 			return;
 		}
 
-		if ( '' === $config->bharatpe_session ) {
+		if ( empty( $config->csrf_token ) ) {
 			$api_client = new Client( $config );
 			try {
 				$api_client->init_session();
@@ -258,16 +240,39 @@ class Integration extends KnitPayUPIIntegration {
 		//phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_bharatpe_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_bharatpe_otp'] ) : '';
 		if ( '' !== $otp ) {
-			try {
-				$api = new Client( $config );
-				$api->verify_otp( $otp );
-			} catch ( Exception $e ) {
-				$this->knit_pay_post_save_notice( $e->getMessage() );
+			if ( 4 !== strlen( $otp ) ) {
+				$this->knit_pay_post_save_notice( 'Please enter a valid 4 digit OTP.' );
 				return;
 			}
 
+			if ( empty( $config->uuid ) ) {
+				$this->knit_pay_post_save_notice( 'Please click "Click to Send OTP" to request an OTP first.' );
+				return;
+			}
+
+			try {
+				$api           = new Client( $config );
+				$verify_result = $api->verify_otp( $otp );
+			} catch ( Exception $e ) {
+				if ( Client::ERROR_SESSION_EXPIRED === $e->getCode() ) {
+					self::clear_session( $config_id );
+					$this->knit_pay_post_save_notice( $e->getMessage() . ' Please click "Click to Send OTP" again.' );
+				} else {
+					$this->knit_pay_post_save_notice( $e->getMessage() );
+				}
+				return;
+			}
+
+			if ( empty( $verify_result->data->accessToken ) ) {
+				$this->knit_pay_post_save_notice( 'Could not retrieve access token from BharatPe.' );
+				return;
+			}
+
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_token', $verify_result->data->accessToken );
+
 			$this->get_user_info( $config_id );
 			$this->get_bharatpe_connection_data( $config_id );
+			$this->get_vpa( $config_id );
 			return;
 		}
 
@@ -277,7 +282,12 @@ class Integration extends KnitPayUPIIntegration {
 				$api                = new Client( $config );
 				$request_otp_result = $api->request_otp();
 			} catch ( Exception $e ) {
-				$this->knit_pay_post_save_notice( $e->getMessage() );
+				if ( Client::ERROR_SESSION_EXPIRED === $e->getCode() ) {
+					self::clear_session( $config_id );
+					$this->knit_pay_post_save_notice( $e->getMessage() . ' Please click "Click to Send OTP" again.' );
+				} else {
+					$this->knit_pay_post_save_notice( $e->getMessage() );
+				}
 				return;
 			}
 			if ( $request_otp_result->success ) {
@@ -299,17 +309,23 @@ class Integration extends KnitPayUPIIntegration {
 			return;
 		}
 
-		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_merchant_id', $user_info->data->merchant_id );
-		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_token', $user_info->data->accessToken );
-		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $user_info->data->businessName );
+		if ( ! empty( $user_info->data->merchant_id ) ) {
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_merchant_id', $user_info->data->merchant_id );
+		}
+		if ( ! empty( $user_info->data->businessName ) ) {
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $user_info->data->businessName );
+		}
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payment_template', '0' );
 
+		self::clear_session( $config_id );
+	}
+
+	private static function clear_session( $config_id ) {
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_otp' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_uuid' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session' );
+		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_xsrf_token' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_csrf_token' );
-
-		$this->get_vpa( $config_id );
 	}
 
 	private function get_bharatpe_connection_data( $config_id ) {
@@ -371,8 +387,15 @@ class Integration extends KnitPayUPIIntegration {
 	public static function clear_config( $config_id ) {
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_connection_data' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_bharatpe_token' );
-		
+
+		self::clear_session( $config_id );
+
 		wp_unschedule_hook( 'knit_pay_upi_bharatpe_refresh_connection' );
+	}
+
+	protected function is_connected() {
+		$api_client = new Client( $this->config );
+		$api_client->get_transaction_details( $this->get_meta( $this->config->config_id, 'upi_qr_bharatpe_connection_data' ) );
 	}
 
 	/**
@@ -382,33 +405,11 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$config_id = KnitPayUtils::get_gateway_config_id();
-
-		$input_phone_number = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_bharatpe_phone_number',
-				'name'      => '_pronamic_gateway_upi_qr_bharatpe_phone_number',
-				'type'      => 'text',
-				'value'     => $this->get_meta( $config_id, 'upi_qr_bharatpe_phone_number' ),
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_phone_otp_field(
+			$field,
+			'bharatpe',
+			'Enter the 10-digit Phone number registered at BharatPe Business.'
 		);
-		$input_phone_number->output();
-		
-		$button_send_otp           = new Element(
-			'a',
-			[
-				'id'    => 'bharatpe-send-phone-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_send_otp->children = [ 'Click to Send OTP' ];
-		$button_send_otp->output();
-
-		printf( '<br>Enter the 10-digit Phone number registered at BharatPe Business.' );
 	}
 	
 	/**
@@ -418,29 +419,11 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_submit_otp( $field ) {
-		$input_otp = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_bharatpe_otp',
-				'name'      => '_pronamic_gateway_upi_qr_bharatpe_otp',
-				'type'      => 'text',
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_otp_submit_field(
+			$field,
+			'bharatpe',
+			'Enter OTP received on phone number'
 		);
-		$input_otp->output();
-		
-		$button_submit_otp           = new Element(
-			'a',
-			[
-				'id'    => 'bharatpe-submit-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_submit_otp->children = [ 'Submit OTP' ];
-		$button_submit_otp->output();
-		
-		printf( '<br>Enter OTP received on phone number' );
 	}
+
 }

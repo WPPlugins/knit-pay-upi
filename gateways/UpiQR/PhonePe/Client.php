@@ -3,17 +3,17 @@
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
 use Exception;
-use Pronamic\WordPress\Http\Facades\Http;
+use KnitPayUPI\Gateways\UpiQR\RemoteApiClient;
 
 /**
- * Title: PhonePe for Business API
+ * Title: PhonePe for Business Client
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.2.0.0
  * @since   1.2.0.0
  */
-class API {
+class Client {
 	const CONNECTION_TIMEOUT = 10;
 
 	private $refresh_token;
@@ -387,30 +387,9 @@ class API {
 		$data['website_url']         = home_url( '/' );
 		$data['mode']                = 'live';
 		$data['gateway']             = 'phonepe-business';
-		
-		\KnitPayPro::check_knit_pay_pro_setup();
 
-		$response = Http::post(
-			\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
-			[
-				'body'    => wp_json_encode( $data ),
-				'headers' => [
-					'X-RapidAPI-Host' => \KNIT_PAY_UPI_RAPIDAPI_HOST,
-					'X-RapidAPI-Key'  => get_option( 'knit_pay_pro_setup_rapidapi_key' ),
-				],
-				'timeout' => self::CONNECTION_TIMEOUT,
-			]
-		);
-		
-		$result = $response->json();
-		
-		if ( '403' === (string) $response->status() ) {
-			$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
-			throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
-		} elseif ( '200' !== (string) $response->status() ) {
-			throw new Exception( 'RapidAPI Error: ' . $result->message );
-		}
-		
+		$result = RemoteApiClient::request( $data, self::CONNECTION_TIMEOUT );
+
 		return $return_charge_id ? $result : $result->data->phonepe_data;
 	}
 }

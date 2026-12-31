@@ -3,7 +3,6 @@
 namespace KnitPayUPI\Gateways\UpiQR\Freecharge;
 
 use KnitPayUPI\Gateways\UpiQR\KnitPayUPIIntegration;
-use Pronamic\WordPress\Html\Element;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
 
@@ -16,7 +15,6 @@ use KnitPay\Utils as KnitPayUtils;
  * @since   1.7.0.0
  */
 class Integration extends KnitPayUPIIntegration {
-	private $config;
 
 	/**
 	 * Construct UPI QR integration.
@@ -82,12 +80,12 @@ class Integration extends KnitPayUPIIntegration {
 			'callback' => [ $this, 'field_submit_otp' ],
 		];
 		
-		// Load admin.js Javascript
+		// Load shared OTP admin script.
 		$fields[] = [
 			'section'  => 'general',
 			'type'     => 'custom',
 			'callback' => function () {
-				echo '<script src="' . plugins_url( '', __FILE__ ) . '/js/admin.js"></script>';
+				$this->enqueue_otp_admin_script( 'freecharge', 4 );
 			},
 		];
 		
@@ -142,7 +140,7 @@ class Integration extends KnitPayUPIIntegration {
 		}
 
 		if ( '' === $config->cookie ) {
-			$api_client = new API( $config );
+			$api_client = new Client( $config );
 			$api_client->init_session();
 		}
 
@@ -153,8 +151,12 @@ class Integration extends KnitPayUPIIntegration {
 		
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_freecharge_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_freecharge_otp'] ) : '';
 		if ( '' !== $otp ) {
+			if ( 4 !== strlen( $otp ) ) {
+				$this->knit_pay_post_save_notice( 'Please enter a valid 4 digit OTP.' );
+				return;
+			}
 			try {
-				$api        = new API( $config );
+				$api        = new Client( $config );
 				$login_data = $api->verify_otp( $otp );
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $login_data->firstName . ' ' . $login_data->lastName );
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_freecharge_is_connected', true );
@@ -171,7 +173,7 @@ class Integration extends KnitPayUPIIntegration {
 		if ( ! $config->is_connected ) {
 			$config = $this->get_config( $config_id );
 			try {
-				$api      = new API( $config );
+				$api      = new Client( $config );
 				$otp_data = $api->send_otp();
 			} catch ( Exception $e ) {
 				$this->knit_pay_post_save_notice( $e->getMessage() );
@@ -187,7 +189,7 @@ class Integration extends KnitPayUPIIntegration {
 
 	protected function is_connected() {
 		// Check connection.
-		$api = new API( $this->config );
+		$api = new Client( $this->config );
 		$api->check_connection();
 	}
 
@@ -198,33 +200,11 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$config_id = KnitPayUtils::get_gateway_config_id();
-		
-		$input_phone_number = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_freecharge_phone_number',
-				'name'      => '_pronamic_gateway_upi_qr_freecharge_phone_number',
-				'type'      => 'text',
-				'value'     => $this->get_meta( $config_id, 'upi_qr_freecharge_phone_number' ),
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_phone_otp_field(
+			$field,
+			'freecharge',
+			'Enter the 10-digit Phone number registered at Freecharge.'
 		);
-		$input_phone_number->output();
-		
-		$button_send_otp           = new Element(
-			'a',
-			[
-				'id'    => 'freecharge-send-phone-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_send_otp->children = [ 'Click to Send OTP' ];
-		$button_send_otp->output();
-
-		printf( '<br>Enter the 10-digit Phone number registered at Freecharge.' );
 	}
 	
 	/**
@@ -234,30 +214,11 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_submit_otp( $field ) {
-		$input_otp = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_freecharge_otp',
-				'name'      => '_pronamic_gateway_upi_qr_freecharge_otp',
-				'type'      => 'text',
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_otp_submit_field(
+			$field,
+			'freecharge',
+			'Enter OTP received on phone number.'
 		);
-		$input_otp->output();
-		
-		$button_submit_otp           = new Element(
-			'a',
-			[
-				'id'    => 'freecharge-submit-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_submit_otp->children = [ 'Submit OTP' ];
-		$button_submit_otp->output();
-		
-		printf( '<br>Enter OTP received on phone number.' );
 	}
 
 	public static function clear_config( $config_id ) {

@@ -2,7 +2,6 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\Freecharge;
 
-use Pronamic\WordPress\Pay\Core\GatewayConfig;
 use KnitPay\Gateways\UpiQR\Config as Config_UPIQR;
 
 /**
@@ -19,6 +18,4 @@ class Config extends Config_UPIQR {
 	public $otp_id;
 	public $csrf_identifier;
 	public $is_connected;
-	
-	public $config_id;
 }

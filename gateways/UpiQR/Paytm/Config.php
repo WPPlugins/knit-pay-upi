@@ -2,11 +2,10 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\Paytm;
 
-use Pronamic\WordPress\Pay\Core\GatewayConfig;
 use KnitPay\Gateways\UpiQR\Config as Config_UPIQR;
 
 /**
- * Title: PhonePe for Business Config
+ * Title: Paytm for Business Config
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay

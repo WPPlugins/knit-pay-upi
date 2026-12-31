@@ -3,7 +3,6 @@
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
 use KnitPayUPI\Gateways\UpiQR\KnitPayUPIIntegration;
-use Pronamic\WordPress\Html\Element;
 use Pronamic\WordPress\Pay\Admin\AdminGatewayPostType;
 use Exception;
 use KnitPay\Utils as KnitPayUtils;
@@ -17,7 +16,6 @@ use KnitPay\Utils as KnitPayUtils;
  * @since   1.2.0.0
  */
 class Integration extends KnitPayUPIIntegration {
-	private $config;
 
 	/**
 	 * Construct UPI QR integration.
@@ -203,7 +201,7 @@ class Integration extends KnitPayUPIIntegration {
 		
 		if ( ! isset( $this->config ) || '' !== $this->config->refresh_token ) {
 			try {
-				$api             = new API( $this->config );
+				$api             = new Client( $this->config );
 				$group_info_list = $api->get_group_info_list();
 				$account_array   = [];
 				foreach ( $group_info_list as $key => $value ) {
@@ -217,7 +215,7 @@ class Integration extends KnitPayUPIIntegration {
 					'options'  => $account_array,
 				];
 			} catch ( Exception $e ) {
-
+				// Intentionally empty — continue without group value dropdown if API call fails.
 			}
 
 			// TODO Show logout button
@@ -241,12 +239,12 @@ class Integration extends KnitPayUPIIntegration {
 			'callback' => [ $this, 'field_submit_otp' ],
 		];
 		
-		// Load admin.js Javascript
+		// Load shared OTP admin script.
 		$fields[] = [
 			'section'  => 'general',
 			'type'     => 'custom',
 			'callback' => function () {
-				echo '<script src="' . plugins_url( '', __FILE__ ) . '/js/admin.js"></script>';
+				$this->enqueue_otp_admin_script( 'phonepe', 5, 'supervisor' );
 			},
 		];
 		
@@ -304,12 +302,16 @@ class Integration extends KnitPayUPIIntegration {
 		
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_phonepe_otp'] ) : '';
 		if ( '' !== $otp ) {
+			if ( 5 !== strlen( $otp ) ) {
+				$this->knit_pay_post_save_notice( 'Please enter a valid 5 digit OTP.' );
+				return;
+			}
 			try {
-				$api        = new API( $config );
+				$api        = new Client( $config );
 				$token_data = $api->login( $otp );
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 			
 			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token', $token_data->refreshToken );
@@ -325,11 +327,11 @@ class Integration extends KnitPayUPIIntegration {
 		if ( '' === $config->refresh_token ) {
 			$config = $this->get_config( $config_id );
 			try {
-				$api             = new API( $config );
+				$api             = new Client( $config );
 				$send_otp_result = $api->send_otp();
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 			if ( $send_otp_result->success ) {
 				update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_token', $send_otp_result->data->token );
@@ -351,11 +353,11 @@ class Integration extends KnitPayUPIIntegration {
 		}
 
 		try {
-			$api             = new API( $config );
+			$api             = new Client( $config );
 			$group_info_list = $api->get_group_info_list();
 		} catch ( Exception $e ) {
-			echo $e->getMessage();
-			exit;
+			$this->knit_pay_post_save_notice( $e->getMessage() );
+			return;
 		}
 		foreach ( $group_info_list as $value ) {
 			if ( '' === $config->group_value || $value->userGroupNamespace->groupValue === $new_group_value ) {
@@ -375,11 +377,11 @@ class Integration extends KnitPayUPIIntegration {
 		$config = $this->get_config( $config_id );
 
 		try {
-			$new_api            = new API( $config );
+			$new_api            = new Client( $config );
 			$session_token_data = $new_api->update_session();
 		} catch ( Exception $e ) {
-			echo $e->getMessage();
-			exit;
+			$this->knit_pay_post_save_notice( $e->getMessage() );
+			return;
 		}
 
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_phonepe_refresh_token', $session_token_data->refreshToken );
@@ -395,33 +397,11 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$config_id = KnitPayUtils::get_gateway_config_id();
-		
-		$input_phone_number = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_phonepe_phone_number',
-				'name'      => '_pronamic_gateway_upi_qr_phonepe_phone_number',
-				'type'      => 'text',
-				'value'     => $this->get_meta( $config_id, 'upi_qr_phonepe_phone_number' ),
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_phone_otp_field(
+			$field,
+			'phonepe',
+			'Enter the 10-digit Supervisor Phone number registered at PhonePe Business. Read the steps above to know how to create a supervisor account.'
 		);
-		$input_phone_number->output();
-		
-		$button_send_otp           = new Element(
-			'a',
-			[
-				'id'    => 'phonepe-send-phone-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_send_otp->children = [ 'Click to Send OTP' ];
-		$button_send_otp->output();
-
-		printf( '<br>Enter the 10-digit Supervisor Phone number registered at PhonePe Business. Read the steps above to know how to create a supervisor account.' );
 	}
 	
 	/**
@@ -431,48 +411,10 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_submit_otp( $field ) {
-		$input_otp = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_phonepe_otp',
-				'name'      => '_pronamic_gateway_upi_qr_phonepe_otp',
-				'type'      => 'text',
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_otp_submit_field(
+			$field,
+			'phonepe',
+			'Enter OTP received on supervisor phone number'
 		);
-		$input_otp->output();
-		
-		$button_submit_otp           = new Element(
-			'a',
-			[
-				'id'    => 'phonepe-submit-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_submit_otp->children = [ 'Submit OTP' ];
-		$button_submit_otp->output();
-		
-		printf( '<br>Enter OTP received on supervisor phone number' );
-	}
-	
-	private static function generate_random_string( $length = 16 ) {
-		$characters    = '0123456789abcdef';
-		$random_string = '';
-		
-		for ( $i = 0; $i < $length; $i++ ) {
-			$random_string .= $characters[ rand( 0, strlen( $characters ) - 1 ) ];
-		}
-		
-		return $random_string;
-	}
-	
-	private static function generate_random_number( $length ) {
-		$str = '';
-		for ( $i = 0; $i < $length; $i++ ) {
-			$str .= mt_rand( 0, 9 );
-		}
-		return $str;
 	}
 }

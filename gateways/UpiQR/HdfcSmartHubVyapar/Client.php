@@ -3,19 +3,19 @@
 namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
 use Exception;
-use Pronamic\WordPress\Http\Facades\Http;
+use KnitPayUPI\Gateways\UpiQR\RemoteApiClient;
 use Zxing\QrReader;
 use Pronamic\WordPress\DateTime\DateTime;
 
 /**
- * Title: HDFC SmartHub Vyapar API
+ * Title: HDFC SmartHub Vyapar Client
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.4.0.0
  * @since   1.4.0.0
  */
-class API {
+class Client {
 	const CONNECTION_TIMEOUT = 10;
 	
 	private $device_id;
@@ -25,7 +25,7 @@ class API {
 	private $phone_number;
 	private $app_version;
 	private $config_id;
-	private $encyption_key;
+	private $encryption_key;
 
 	public function __construct( Config $config ) {
 		$this->device_id     = $config->device_id;
@@ -35,7 +35,7 @@ class API {
 		$this->phone_number  = $config->phone_number;
 		$this->app_version   = $config->app_version;
 		$this->config_id     = $config->config_id;
-		$this->encyption_key = $config->encryption_key;
+		$this->encryption_key = $config->encryption_key;
 	}
 
 	private function get_endpoint() {
@@ -53,7 +53,7 @@ class API {
 		
 		$headers = [ 'deviceid' => $this->device_id ];
 
-		$response = $this->hdfc_post( $path, $data, $this->encyption_key, $headers );
+		$response = $this->hdfc_post( $path, $data, $this->encryption_key, $headers );
 
 		$this->session_id = $response->sessionId;
 		update_post_meta( $this->config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_session_id', $response->sessionId );
@@ -69,7 +69,7 @@ class API {
 			'otp'     => $otp,
 		];
 		
-		$response = $this->hdfc_post( $path, $data, $this->encyption_key );
+		$response = $this->hdfc_post( $path, $data, $this->encryption_key );
 		if ( 'Success' === $response->status ) {
 			return $this->verify_pin();
 		}
@@ -86,14 +86,14 @@ class API {
 			'mPin'     => $this->pin,
 		];
 
-		$response = $this->hdfc_post( $path, $data, $this->encyption_key );
+		$response = $this->hdfc_post( $path, $data, $this->encryption_key );
 		return $response;
 	}
 	
-	public function init_qr_pay( $data, $encyption_key_data = null ) {
+	public function init_qr_pay( $data, $encryption_key_data = null ) {
 		$path = '/HDFC/OneApp/QRPay';
 
-		$qr_image = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+		$qr_image = $this->hdfc_post( $path, $data, $encryption_key_data, [], true );
 
 		try {
 			$qr_code = new QrReader( $qr_image->data, QrReader::SOURCE_TYPE_BLOB, false );
@@ -101,7 +101,7 @@ class API {
 			$qr_text = $qr_code->text();
 		  
 			// Decoding EMV QR string
-			$qr_data = $this->decode_emv_qr( $qr_text );
+			$qr_data = self::decode_emv_qr( $qr_text );
 		} catch ( \InvalidArgumentException $e ) {
 			throw new \InvalidArgumentException( 'Error occured while reading QR: ' . $e->getMessage() );
 		}
@@ -109,34 +109,34 @@ class API {
 		return (object) [
 			'qr_text'            => $qr_text,
 			'mTxnid'             => $qr_data['62']['05'],
-			'encyption_key_data' => $qr_image->encyption_key_data,
+			'encryption_key_data' => $qr_image->encryption_key_data,
 		];
 	}
 
-	public function init_upi_collect( $data, $encyption_key_data = null ) {
+	public function init_upi_collect( $data, $encryption_key_data = null ) {
 		$path = '/HDFC/OneApp/UPICollect';
 
-		$this->validate_vpa( $data, $encyption_key_data );
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+		$this->validate_vpa( $data, $encryption_key_data );
+		$response = $this->hdfc_post( $path, $data, $encryption_key_data, [], true );
 
 		return (object) [
 			'mTxnid'             => $response->mTxnid,
-			'encyption_key_data' => $response->encyption_key_data,
+			'encryption_key_data' => $response->encryption_key_data,
 		];
 	}
 
-	public function init_sms_pay( $data, $encyption_key_data = null ) {
+	public function init_sms_pay( $data, $encryption_key_data = null ) {
 		$path = '/HDFC/payment/link-pay';
 
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+		$response = $this->hdfc_post( $path, $data, $encryption_key_data, [], true );
 
 		return (object) [
 			'mTxnid'             => $response->mTxnid,
-			'encyption_key_data' => $response->encyption_key_data,
+			'encryption_key_data' => $response->encryption_key_data,
 		];
 	}
 
-	private function validate_vpa( $data, $encyption_key_data = null ) {
+	private function validate_vpa( $data, $encryption_key_data = null ) {
 		$path = '/HDFC/V9/ValidateVPA';
 
 		$data = [
@@ -145,7 +145,7 @@ class API {
 		];
 
 		try {
-			$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+			$response = $this->hdfc_post( $path, $data, $encryption_key_data, [], true );
 		} catch ( Exception $e ) {
 			if ( str_contains( $e->getMessage(), 'UPI ID not available' ) ) {
 				throw new Exception( 'UPI ID not available.' );
@@ -161,13 +161,13 @@ class API {
 		
 		$data = (object) [];
 		
-		$response = $this->hdfc_post( $path, $data, $this->encyption_key, [], true );
+		$response = $this->hdfc_post( $path, $data, $this->encryption_key, [], true );
 		
 		return $response;
 	}
 	
 	
-	public function get_mini_statement( $encyption_key_data = null ) {
+	public function get_mini_statement( $encryption_key_data = null ) {
 		$path = '/HDFC360/OneApp/V3/merchant-txn-detail';
 
 		$data = [
@@ -177,14 +177,14 @@ class API {
 			'count'       => '10',
 		];
 
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+		$response = $this->hdfc_post( $path, $data, $encryption_key_data, [], true );
 
 		return $response;
 	}
 	
-	public function get_transaction_details( $start_date, $encyption_key_data = null ) {
+	public function get_transaction_details( $start_date, $encryption_key_data = null ) {
 		// Fetching last 10 transactions (failed, pending, void, success).
-		$mini_statements = $this->get_mini_statement( $encyption_key_data );
+		$mini_statements = $this->get_mini_statement( $encryption_key_data );
 
 		$path = '/HDFC360/OneApp/V3/merchant-txn-detail';
 
@@ -200,7 +200,7 @@ class API {
 			'count'     => '100',
 		];
 
-		$response = $this->hdfc_post( $path, $data, $encyption_key_data, [], true );
+		$response = $this->hdfc_post( $path, $data, $encryption_key_data, [], true );
 
 		// Merging all successful transactions with mini statement trasnactions.
 		if ( is_array( $mini_statements->transactionParams ) && is_array( $response->transactionParams ) ) {
@@ -222,17 +222,17 @@ class API {
 		return $response;
 	}
 	
-	private function hdfc_post( $path, $data, $encyption_key_data = null, $headers = [], $allow_retry = false ) {
-		if ( isset( $encyption_key_data ) && property_exists( $encyption_key_data, 'encryption_key' ) ) {
-			$encryption_key           = $encyption_key_data->encryption_key;
-			$encrypted_encryption_key = $encyption_key_data->encrypted_encryption_key;
+	private function hdfc_post( $path, $data, $encryption_key_data = null, $headers = [], $allow_retry = false ) {
+		if ( isset( $encryption_key_data ) && property_exists( $encryption_key_data, 'encryption_key' ) ) {
+			$encryption_key           = $encryption_key_data->encryption_key;
+			$encrypted_encryption_key = $encryption_key_data->encrypted_encryption_key;
 		} else {
-			$encyption_key_response = $this->encrypt_key_rapid();
+			$encryption_key_response = $this->encrypt_key_rapid();
 
-			$encyption_key_data = $encyption_key_response->encryption_key;
+			$encryption_key_data = $encryption_key_response->encryption_key;
 
-			$encryption_key           = $encyption_key_data->encryption_key;
-			$encrypted_encryption_key = $encyption_key_data->encrypted_encryption_key;
+			$encryption_key           = $encryption_key_data->encryption_key;
+			$encrypted_encryption_key = $encryption_key_data->encrypted_encryption_key;
 		}
 		$encryption_key = base64_decode( $encryption_key );
 		$aesiv          = random_bytes( 16 );
@@ -258,7 +258,13 @@ class API {
 			]
 		);
 
-		if ( 401 === wp_remote_retrieve_response_code( $response ) && $allow_retry ) {
+		if ( is_wp_error( $response ) ) {
+			throw new Exception( 'Could not connect to HDFC SmartHub Vyapar. Please try again after some time.' );
+		}
+
+		$response_code = wp_remote_retrieve_response_code( $response );
+
+		if ( 401 === $response_code && $allow_retry ) {
 			// Refresh access token.
 			$this->refresh_session();
 
@@ -267,7 +273,15 @@ class API {
 				$headers
 			);
 
-			return $this->hdfc_post( $path, $data, $encyption_key_data, $headers );
+			return $this->hdfc_post( $path, $data, $encryption_key_data, $headers );
+		}
+
+		if ( $response_code >= 400 ) {
+			if ( 403 === $response_code ) {
+				throw new Exception( 'HDFC SmartHub Vyapar blocked this request (HTTP 403). This usually happens when the server is outside India or the IP is temporarily restricted. Please try again after some time from an India-based server.' );
+			}
+
+			throw new Exception( 'HDFC SmartHub Vyapar request failed (HTTP ' . $response_code . '). Please try again after some time.' );
 		}
 
 		$result = wp_remote_retrieve_body( $response );
@@ -286,7 +300,7 @@ class API {
 			} else {
 				return (object) [
 					'data'               => $result, 
-					'encyption_key_data' => $encyption_key_data,
+					'encryption_key_data' => $encryption_key_data,
 				];
 			}
 		}
@@ -308,7 +322,7 @@ class API {
 		} elseif ( 'Success' !== $result_data->status && 'InProgress' !== $result_data->status ) {
 			throw new Exception( $result_data->error, $result_data->status );
 		} else {
-			$result_data->encyption_key_data = $encyption_key_data;
+			$result_data->encryption_key_data = $encryption_key_data;
 			return $result_data;
 		}
 	}
@@ -350,64 +364,54 @@ class API {
 			]
 		);
 
-		\KnitPayPro::check_knit_pay_pro_setup();
+		$result = RemoteApiClient::request( $data, self::CONNECTION_TIMEOUT );
 
-		$response = Http::post(
-			\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
-			[
-				'body'    => wp_json_encode( $data ),
-				'headers' => [
-					'X-RapidAPI-Host' => \KNIT_PAY_UPI_RAPIDAPI_HOST,
-					'X-RapidAPI-Key'  => get_option( 'knit_pay_pro_setup_rapidapi_key' ),
-				],
-				'timeout' => self::CONNECTION_TIMEOUT,
-			]
-		);
-
-		$result = $response->json();
-
-		if ( '403' === (string) $response->status() ) {
-			$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
-			throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
-		} elseif ( '200' !== (string) $response->status() ) {
-			throw new Exception( 'RapidAPI Error: ' . $result->message );
-		}
-		
 		if ( version_compare( $result->data->hdfc_smarthub_data->app_version, $this->app_version, '>' ) ) {
 			$this->app_version = $result->data->hdfc_smarthub_data->app_version;
 			update_post_meta( $this->config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_app_version', $this->app_version );
 		}
 
-		$this->encyption_key = $result->data->hdfc_smarthub_data->encryption_key;
-		update_post_meta( $this->config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_encryption_key', $this->encyption_key );
-				
+		$this->encryption_key = $result->data->hdfc_smarthub_data->encryption_key;
+		update_post_meta( $this->config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_encryption_key', $this->encryption_key );
+
 		return $return_charge_id ? $result : $result->data->hdfc_smarthub_data;
 	}
 	
-	// TODO Move to Utils
-	// TODO, improve this.
-	public function decode_emv_qr( $emvQR ) {
-		$index = 0;
-		
-		function parseTLV( $data, &$index ) {
-			$parsed = [];
-			while ( $index < strlen( $data ) ) {
-				$id    = substr( $data, $index, 2 );
-				$len   = intval( substr( $data, $index + 2, 2 ) );
-				$value = substr( $data, $index + 4, $len );
-				
-				if ( in_array( $id, [ '26', '27', '29', '31', '62' ] ) ) {  // Nested structures
-					$nestedIndex   = 0;
-					$parsed[ $id ] = parseTLV( $value, $nestedIndex );
-				} else {
-					$parsed[ $id ] = $value;
-				}
-				$index += 4 + $len;
+	/**
+	 * Decode an EMV QR code string into a structured associative array.
+	 *
+	 * EMV QR codes use Tag-Length-Value (TLV) format where each field has:
+	 * - Tag (2 chars): field ID
+	 * - Length (2 chars): number of characters in the value
+	 * - Value: the actual data
+	 *
+	 * Some tags contain nested TLV structures and are parsed recursively.
+	 *
+	 * @param string $data  The TLV string to parse.
+	 * @param int    $index Current position in the string (by-reference, advances as we parse).
+	 *                      Defaults to 0 for the initial call; passed by nested calls.
+	 * @return array Parsed TLV structure keyed by tag ID.
+	 */
+	public static function decode_emv_qr( $data, &$index = 0 ) {
+		$parsed       = [];
+		$nested_tags  = [ '26', '27', '29', '31', '62' ];
+
+		while ( $index < strlen( $data ) ) {
+			$id    = substr( $data, $index, 2 );
+			$len   = intval( substr( $data, $index + 2, 2 ) );
+			$value = substr( $data, $index + 4, $len );
+
+			if ( in_array( $id, $nested_tags, true ) ) {
+				$nested_index   = 0;
+				$parsed[ $id ] = self::decode_emv_qr( $value, $nested_index );
+			} else {
+				$parsed[ $id ] = $value;
 			}
-			return $parsed;
+
+			$index += 4 + $len;
 		}
-		
-		return parseTLV( $emvQR, $index );
+
+		return $parsed;
 	}
 	
 	private function encrypt( $data, $key, $iv ) {

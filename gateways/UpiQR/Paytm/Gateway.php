@@ -9,7 +9,7 @@ use Pronamic\WordPress\Http\Facades\Http;
 use Exception;
 
 /**
- * Title: PhonePe for Business Gateway
+ * Title: Paytm for Business Gateway
  * Copyright: 2020-2026 Knit Pay
  *
  * @author Knit Pay
@@ -58,9 +58,11 @@ class Gateway extends KnitPayUPIGateway {
 	 * @param Payment $payment Payment.
 	 */
 	public function update_status( Payment $payment ) {
-		parent::update_status( $payment );
+		if ( parent::update_status( $payment ) ) {
+			return;
+		}
 
-		$order_status = API::get_order_status( $payment->get_meta( 'paytm_data' ) );
+		$order_status = Client::get_order_status( $payment->get_meta( 'paytm_data' ) );
 
 		if ( property_exists( $order_status, 'STATUS' ) && 'TXN_SUCCESS' === $order_status->STATUS ) {
 			if ( $order_status->TXNAMOUNT !== $payment->get_total_amount()->number_format( null, '.', '' ) ) {

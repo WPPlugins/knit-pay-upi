@@ -5,7 +5,6 @@ use Pronamic\WordPress\Pay\Payments\Payment;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Exception;
 use KnitPay\Gateways\PaymentMethods;
-use Pronamic\WordPress\Http\Facades\Http;
 use KnitPay\Gateways\UpiQR\Gateway as UPIGateway;
 
 /**
@@ -66,26 +65,29 @@ class KnitPayUPIGateway extends UPIGateway {
 	/**
 	 * Update status of the specified payment.
 	 *
-	 * @param Payment $payment
-	 *            Payment.
+	 * @param Payment $payment Payment.
+	 * @return bool True when the status was handled by the parent and child
+	 *               gateways must not perform their own status check.
+	 *               False when the parent did nothing and the child is free
+	 *               to run its own verification (e.g. for a FAILED payment).
 	 */
 	public function update_status( Payment $payment ) {
 		if ( PaymentStatus::SUCCESS === $payment->get_status() ) {
-			return;
+			return true;
 		}
 
 		if ( array_key_exists( 'status', $_REQUEST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$payment_status = sanitize_text_field( $_REQUEST['status'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( 'Expired' === $payment_status || 'Cancelled' === $payment_status ) {
 				$payment->set_status( $payment_status );
-				return;
+				return true;
 			}
 		}
 
 		if ( $this->supports( 'bulk_payment_status_request' ) ) {
 			// Don't check status if already checking.
 			if ( get_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id ) ) {
-				return;
+				return true;
 			}
 			set_transient( 'knit_pay_upi_checking_status_' . $this->config->config_id, true, 5 );
 
@@ -97,7 +99,10 @@ class KnitPayUPIGateway extends UPIGateway {
 			$payment = get_pronamic_payment( $payment->get_id() );
 
 			$this->expire_old_upi_payment( $payment );
+			return true;
 		}
+
+		return false;
 	}
 
 	protected function get_bulk_transaction_data( Payment $payment ) {
@@ -184,8 +189,7 @@ class KnitPayUPIGateway extends UPIGateway {
 		return $random_amount_minor;
 	}
 
-	// TODO: Change access level to protected after 30 Jun 2026.
-	public function expire_old_upi_payment( Payment $payment ) {
+	protected function expire_old_upi_payment( Payment $payment ) {
 		// Payment can be expired only if the payment current status is Pending.
 		if ( PaymentStatus::OPEN !== $payment->get_status() ) {
 			return;
@@ -211,8 +215,7 @@ class KnitPayUPIGateway extends UPIGateway {
 		}
 	}
 
-	// TODO: Change access level to protected after 30 Jun 2026.
-	public function knit_pay_upi_data( $payment ) {
+	protected function knit_pay_upi_data( $payment ) {
 		return [
 			'knitpay_payment_id'  => $payment->get_id(),
 			'mode'                => $payment->get_mode(),
@@ -233,40 +236,12 @@ class KnitPayUPIGateway extends UPIGateway {
 	}
 
 	protected function get_gateway_data( $payment, $additional_data = [] ) {
-		\KnitPayPro::check_knit_pay_pro_setup();
+		$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
+		$knit_pay_upi_data['data'] = wp_parse_args(
+			$knit_pay_upi_data['data'],
+			$additional_data
+		);
 
-		try {
-			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] = wp_parse_args(
-				$knit_pay_upi_data['data'],
-				$additional_data
-			);
-
-			$response = Http::post(
-				\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
-				[
-					'body'    => wp_json_encode(
-						$knit_pay_upi_data
-					),
-					'headers' => [
-						'X-RapidAPI-Host' => \KNIT_PAY_UPI_RAPIDAPI_HOST,
-						'X-RapidAPI-Key'  => get_option( 'knit_pay_pro_setup_rapidapi_key' ),
-					],
-				]
-			);
-
-			$result = $response->json();
-
-			if ( '403' === (string) $response->status() ) {
-				$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
-				throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
-			} elseif ( '200' !== (string) $response->status() ) {
-				throw new Exception( 'RapidAPI Error: ' . $result->message );
-			}
-
-			return $result;
-		} catch ( Exception $e ) {
-			throw new Exception( $e->getMessage() );
-		}
+		return RemoteApiClient::request( $knit_pay_upi_data );
 	}
 }

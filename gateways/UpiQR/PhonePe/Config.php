@@ -2,7 +2,6 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\PhonePe;
 
-use Pronamic\WordPress\Pay\Core\GatewayConfig;
 use KnitPay\Gateways\UpiQR\Config as Config_UPIQR;
 
 /**

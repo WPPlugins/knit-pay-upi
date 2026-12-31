@@ -31,7 +31,7 @@ class Gateway extends KnitPayUPIGateway {
 
 		$this->add_support( 'bulk_payment_status_request' );
 
-		$this->api               = new API( $config );
+		$this->api               = new Client( $config );
 		$this->merchant_verified = true; // TODO: Implement merchant verification logic
 	}
 
@@ -69,23 +69,19 @@ class Gateway extends KnitPayUPIGateway {
 			throw new Exception( 'HDFC SmartHub Vyapar is not connected' );
 		}
 		
-		try {
-			$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
-			$knit_pay_upi_data['data'] =
-			wp_parse_args(
-				$knit_pay_upi_data['data'],
-				[
-					'tid' => $this->config->tid,
-				]
-			);
+		$knit_pay_upi_data         = $this->knit_pay_upi_data( $payment );
+		$knit_pay_upi_data['data'] =
+		wp_parse_args(
+			$knit_pay_upi_data['data'],
+			[
+				'tid' => $this->config->tid,
+			]
+		);
 
-			$result = $this->api->encrypt_key_rapid( $knit_pay_upi_data, true );
+		$result = $this->api->encrypt_key_rapid( $knit_pay_upi_data, true );
 
-			$payment->set_meta( 'hdfc_smarthub_key', $result->data->hdfc_smarthub_data->encryption_key );
-			$payment->set_meta( 'kpp_charge_id', $result->id );
-		} catch ( Exception $e ) {
-			throw new Exception( $e->getMessage() );
-		}
+		$payment->set_meta( 'hdfc_smarthub_key', $result->data->hdfc_smarthub_data->encryption_key );
+		$payment->set_meta( 'kpp_charge_id', $result->id );
 
 		$hdfc_payment_data = [
 			'terminalId'  => $this->config->tid,
@@ -97,18 +93,18 @@ class Gateway extends KnitPayUPIGateway {
 
 		if ( PaymentMethods::UPI_COLLECT === $payment->get_payment_method() ) {
 			$hdfc_payment_data['payerVpa'] = $payment->get_meta( 'customer_upi_id' );
-			$payment_resonse_data          = $this->api->init_upi_collect( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
+			$payment_response_data          = $this->api->init_upi_collect( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
 		} elseif ( PaymentMethods::SMS_PAYMENT_LINK === $payment->get_payment_method() ) {
 			$hdfc_payment_data['customerMobileNumber'] = $payment->get_billing_address()->get_phone();
-			$payment_resonse_data                      = $this->api->init_sms_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
+			$payment_response_data                      = $this->api->init_sms_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
 		} else {
-			$payment_resonse_data = $this->api->init_qr_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
+			$payment_response_data = $this->api->init_qr_pay( $hdfc_payment_data, $payment->get_meta( 'hdfc_smarthub_key' ) );
 
-			$payment->set_meta( 'qr_text', $payment_resonse_data->qr_text );
+			$payment->set_meta( 'qr_text', $payment_response_data->qr_text );
 		}
 
-		$payment->set_transaction_id( $payment_resonse_data->mTxnid );
-		$payment->set_meta( 'hdfc_smarthub_key', $payment_resonse_data->encyption_key_data );
+		$payment->set_transaction_id( $payment_response_data->mTxnid );
+		$payment->set_meta( 'hdfc_smarthub_key', $payment_response_data->encryption_key_data );
 	}
 	
 	public function get_upi_qr_text( $payment ) {

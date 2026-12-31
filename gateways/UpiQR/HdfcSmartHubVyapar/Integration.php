@@ -4,22 +4,19 @@ namespace KnitPayUPI\Gateways\UpiQR\HdfcSmartHubVyapar;
 
 use KnitPay\Utils;
 use KnitPayUPI\Gateways\UpiQR\KnitPayUPIIntegration;
-use Pronamic\WordPress\Html\Element;
 use Pronamic\WordPress\Pay\Admin\AdminGatewayPostType;
 use Exception;
 use Zxing\QrReader;
-use KnitPay\Utils as KnitPayUtils;
 
 /**
  * Title: HDFC SmartHub Vyapar Integration
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
- * @version 1.4.0.0
+ * @version 1.9.5.0
  * @since   1.4.0.0
  */
 class Integration extends KnitPayUPIIntegration {
-	private $config;
 
 	/**
 	 * Construct HDFC SmartHub Vyapar integration.
@@ -246,7 +243,7 @@ class Integration extends KnitPayUPIIntegration {
 
 		if ( ! isset( $this->config ) || '' !== $this->config->tid ) {
 			try {
-				$api                = new API( $this->config );
+				$api                = new Client( $this->config );
 				$user_terminal_info = $api->get_user_terminal_info();
 				$terminal_array     = [];
 				foreach ( reset( $user_terminal_info->terminalInfo ) as $key => $value ) {
@@ -287,12 +284,12 @@ class Integration extends KnitPayUPIIntegration {
 			'callback' => [ $this, 'field_submit_otp' ],
 		];
 
-		// Load admin.js Javascript
+		// Load shared OTP admin script.
 		$fields[] = [
 			'section'  => 'general',
 			'type'     => 'custom',
 			'callback' => function () {
-				echo '<script src="' . plugins_url( '', __FILE__ ) . '/js/admin.js"></script>';
+				$this->enqueue_otp_admin_script( 'hdfc_smarthub', 6, 'cashier' );
 			},
 		];
 		
@@ -342,11 +339,11 @@ class Integration extends KnitPayUPIIntegration {
 		// Fetch Encrytion Key and App Version.
 		if ( '' === $config->encryption_key ) {
 			try {
-				$api = new API( $config );
+				$api = new Client( $config );
 				$api->encrypt_key_rapid();
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 		}
 
@@ -357,13 +354,17 @@ class Integration extends KnitPayUPIIntegration {
 
 		$otp = isset( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_otp'] ) ? sanitize_text_field( $_POST['_pronamic_gateway_upi_qr_hdfc_smarthub_otp'] ) : '';
 		if ( '' !== $otp ) {
+			if ( 6 !== strlen( $otp ) ) {
+				$this->knit_pay_post_save_notice( 'Please enter a valid 6 digit OTP.' );
+				return;
+			}
 			try {
-				$api = new API( $config );
+				$api = new Client( $config );
 				$api->verify_otp( $otp );
 				$this->update_terminal( $config_id );
 			} catch ( Exception $e ) {
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 
 			return;
@@ -373,12 +374,12 @@ class Integration extends KnitPayUPIIntegration {
 		if ( '' === $config->tid ) {
 			$config = $this->get_config( $config_id );
 			try {
-				$api             = new API( $config );
+				$api             = new Client( $config );
 				$send_otp_result = $api->validate_user();
 			} catch ( Exception $e ) {
 				self::clear_config( $config_id );
-				echo $e->getMessage();
-				exit;
+				$this->knit_pay_post_save_notice( $e->getMessage() );
+				return;
 			}
 
 			if ( 'Success' === $send_otp_result->status ) {
@@ -403,44 +404,114 @@ class Integration extends KnitPayUPIIntegration {
 		}
 
 		try {
-			$api                = new API( $config );
+			$api                = new Client( $config );
 			$user_terminal_info = $api->get_user_terminal_info();
 		} catch ( Exception $e ) {
-			echo $e->getMessage();
-			exit;
+			$this->knit_pay_post_save_notice( $e->getMessage() );
+			return;
 		}
 
 		if ( 'Success' !== $user_terminal_info->status ) {
 			return;
 		}
 
+		$terminals = reset( $user_terminal_info->terminalInfo );
+
 		// If TID is not selected, select first TID.
 		if ( $new_tid === '' ) {
-			$new_tid = key( reset( $user_terminal_info->terminalInfo ) );
+			$new_tid = (string) array_key_first( (array) $terminals );
 		}
 
-		$terminal_info = reset( $user_terminal_info->terminalInfo )->$new_tid;
-		$this->get_vpa( $config_id, $api, $terminal_info );
+		$terminal_info = $terminals->$new_tid;
 
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_tid', $new_tid );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_otp' );
+
+		$this->get_vpa( $config_id, $api, $terminal_info, $new_tid );
 	}
 
-	private function get_vpa( $config_id, $api, $terminal_info ) {
+	private function get_vpa( $config_id, $api, $terminal_info, $tid ) {
+		if ( ! empty( $terminal_info->companyName ) ) {
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $terminal_info->companyName );
+		}
+		if ( ! empty( $terminal_info->mccCode ) ) {
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_merchant_category_code', $terminal_info->mccCode );
+		}
+
+		$existing_vpa = get_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', true );
+		$vpa_tid      = get_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_vpa_tid', true );
+
+		if ( ! empty( $existing_vpa ) && (string) $vpa_tid === (string) $tid ) {
+			return;
+		}
+
+		$vpa = $terminal_info->payments->upi->vpa ?? '';
+
+		if ( '' === $vpa ) {
+			$qr_url = $terminal_info->payments->qr->digitalStaticQRPath ?? '';
+			if ( ! empty( $qr_url ) ) {
+				$vpa = $this->get_vpa_from_static_qr( $qr_url );
+			}
+		}
+
+		if ( '' === $vpa ) {
+			$vpa = $this->get_vpa_from_qr_pay( $config_id, $api, $tid );
+		}
+
+		if ( '' !== $vpa ) {
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', $vpa );
+			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_hdfc_smarthub_vpa_tid', $tid );
+			return;
+		}
+
+		$this->knit_pay_post_save_notice( 'Connected successfully, but UPI ID could not be fetched automatically. Please enter it manually.' );
+	}
+
+	private function get_vpa_from_qr_text( $qr_text ) {
 		try {
-			$qr_url = $terminal_info->payments->qr->digitalStaticQRPath;
-			if ( empty( $qr_url ) ) {
-				return;
+			$qr_data = Client::decode_emv_qr( $qr_text );
+			return $qr_data['26']['01'] ?? '';
+		} catch ( Exception $e ) {
+			return '';
+		}
+	}
+
+	private function get_vpa_from_static_qr( $qr_url ) {
+		try {
+			$response = wp_remote_get( $qr_url, [ 'timeout' => 10 ] );
+			if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+				return '';
 			}
 
-			$qrcode  = new QrReader( $qr_url, QrReader::SOURCE_TYPE_FILE, false );
-			$qr_data = $api->decode_emv_qr( $qrcode->text() );
-
-			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_payee_name', $terminal_info->companyName );
-			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_merchant_category_code', $terminal_info->mccCode );
-			update_post_meta( $config_id, '_pronamic_gateway_upi_qr_vpa', $qr_data['26']['01'] );
+			$qrcode = new QrReader( wp_remote_retrieve_body( $response ), QrReader::SOURCE_TYPE_BLOB, false );
+			return $this->get_vpa_from_qr_text( $qrcode->text() );
 		} catch ( Exception $e ) {
-			// It's okay if we don't not get the vpa, admin will enter manually, don't do anything.
+			return '';
+		}
+	}
+
+	private function get_vpa_from_qr_pay( $config_id, $api, $tid ) {
+		$transient_key = 'knit_pay_upi_hdfc_smarthub_qr_pay_' . $config_id . '_' . $tid;
+
+		if ( get_transient( $transient_key ) ) {
+			return '';
+		}
+		set_transient( $transient_key, 1, 5 * MINUTE_IN_SECONDS );
+
+		try {
+			$qr = $api->init_qr_pay(
+				[
+					'terminalId'  => $tid,
+					'amount'      => '1.00',
+					'description' => 'Knit Pay UPI Setup Verification',
+					'appTxnid'    => 'KPUPI' . time() . wp_rand( 1000, 9999 ),
+					'pgId'        => 1,
+				]
+			);
+
+			return $this->get_vpa_from_qr_text( $qr->qr_text );
+		} catch ( Exception $e ) {
+			return '';
 		}
 	}
 	
@@ -461,33 +532,11 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_send_phone_otp( $field ) {
-		$config_id = KnitPayUtils::get_gateway_config_id();
-
-		$input_phone_number = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_hdfc_smarthub_phone_number',
-				'name'      => '_pronamic_gateway_upi_qr_hdfc_smarthub_phone_number',
-				'type'      => 'text',
-				'value'     => $this->get_meta( $config_id, 'upi_qr_hdfc_smarthub_phone_number' ),
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_phone_otp_field(
+			$field,
+			'hdfc_smarthub',
+			'Enter the 10-digit Cashier Phone number registered at HDFC SmartHub Vyapar. Read the steps above to know how to create a cashier account.'
 		);
-		$input_phone_number->output();
-
-		$button_send_otp           = new Element(
-			'a',
-			[
-				'id'    => 'hdfc-smarthub-send-phone-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_send_otp->children = [ 'Click to Send OTP' ];
-		$button_send_otp->output();
-		
-		printf( '<br>Enter the 10-digit Cashier Phone number registered at HDFC SmartHub Vyapar. Read the steps above to know how to create a cashier account.' );
 	}
 	
 	/**
@@ -497,40 +546,10 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function field_submit_otp( $field ) {
-		$input_otp = new Element(
-			'input',
-			[
-				'id'        => '_pronamic_gateway_upi_qr_hdfc_smarthub_otp',
-				'name'      => '_pronamic_gateway_upi_qr_hdfc_smarthub_otp',
-				'type'      => 'text',
-				'inputmode' => 'numeric',
-				'pattern'   => '\d*',
-			]
+		$this->render_otp_submit_field(
+			$field,
+			'hdfc_smarthub',
+			'Enter OTP received on cashier phone number'
 		);
-		$input_otp->output();
-		
-		$button_submit_otp           = new Element(
-			'a',
-			[
-				'id'    => 'hdfc-smarthub-submit-otp',
-				'class' => 'button button-primary button-large',
-				'role'  => 'button',
-			]
-		);
-		$button_submit_otp->children = [ 'Submit OTP' ];
-		$button_submit_otp->output();
-		
-		printf( '<br>Enter OTP received on cashier phone number' );
-	}
-	
-	public static function generate_random_string( $length = 16 ) {
-		$characters    = '0123456789abcdef';
-		$random_string = '';
-		
-		for ( $i = 0; $i < $length; $i++ ) {
-			$random_string .= $characters[ rand( 0, strlen( $characters ) - 1 ) ];
-		}
-		
-		return $random_string;
 	}
 }

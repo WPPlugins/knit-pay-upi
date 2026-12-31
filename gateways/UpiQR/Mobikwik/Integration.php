@@ -26,7 +26,7 @@ class Integration extends KnitPayUPIIntegration {
 			[
 				'id'           => 'mobikwik',
 				'name'         => 'UPI/QR - MobiKwik Personal',
-				'product_url'  => 'http://go.thearrangers.xyz/mobikwik?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
+				'product_url'  => 'http://go.thelogicbridge.com/mobikwik?utm_source=knit-pay&utm_medium=ecommerce-module&utm_campaign=module-admin&utm_content=product-url',
 				'provider'     => 'mobikwik',
 				'gateway_name' => 'MobiKwik',
 			]
@@ -98,41 +98,17 @@ class Integration extends KnitPayUPIIntegration {
 		// Connection Status.
 		$config_id = Utils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {
-			$config = $this->get_config( $config_id );
+			$this->config = $this->get_config( $config_id );
 		}
-		if ( ! isset( $config ) || '' !== $config->token ) {
-			try {
-				$api_client      = new Client( $config );
-				$connection_data = $this->get_meta( $config_id, 'upi_qr_mobikwik_connection_data' );
-				$connection_data = json_decode( $connection_data, true );
-				$api_client->get_wallet_history( $connection_data );
+		if ( ! isset( $this->config ) || '' !== $this->config->token ) {
+			$fields = $this->get_connection_status_field( $fields, $is_connected, 'Please ensure that the provided token is accurate.' );
 
-				$fields[] = [
-					'section'  => 'general',
-					'type'     => 'custom',
-					'title'    => 'Connected',
-					'callback' => function () {
-						echo '<span class="dashicons dashicons-yes"></span>';
-					},
-				];
-			} catch ( Exception $e ) {
-				$fields[] = [
-					'section'  => 'general',
-					'type'     => 'custom',
-					'title'    => 'Connected',
-					'callback' => function () {
-						echo '<span class="dashicons dashicons-no"></span>';
-					},
-				];
-				
+			if ( $is_connected ) {
+				$fields = parent::get_setup_settings_fields( $fields );
+			} else {
 				self::clear_config( $config_id );
-				
-				$message = '<strong>Knit Pay</strong> - The connection to MobiKwik could not be established. Please ensure that the provided token is accurate.';
-				wp_admin_notice( $message, [ 'type' => 'error' ] );
 				return $fields;
 			}
-
-			$fields = parent::get_setup_settings_fields( $fields );
 		}
 
 		// Payment Status Mode.
@@ -162,7 +138,9 @@ class Integration extends KnitPayUPIIntegration {
 	 * @param int $post_id Post ID.
 	 * @return void
 	 */
-	public function save_post( $config_id ) {       
+	public function save_post( $config_id ) {
+		parent::save_post( $config_id );
+
 		if ( '' !== $this->get_meta( $config_id, 'upi_qr_mobikwik_connection_data' ) ) {
 			return;
 		}
@@ -175,15 +153,22 @@ class Integration extends KnitPayUPIIntegration {
 			$api_client               = new Client( $config );
 			$mobikwik_connection_data = $api_client->get_mobikwik_connection_data();
 		} catch ( Exception $e ) {
-			echo $e->getMessage();
-			exit;
+			$this->knit_pay_post_save_notice( $e->getMessage() );
+			return;
 		}
 		
 		update_post_meta( $config_id, '_pronamic_gateway_upi_qr_mobikwik_connection_data', $mobikwik_connection_data );
 	}
 	
-	private static function clear_config( $config_id ) {
+	public static function clear_config( $config_id ) {
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_mobikwik_connection_data' );
 		delete_post_meta( $config_id, '_pronamic_gateway_upi_qr_mobikwik_token' );
+	}
+
+	protected function is_connected() {
+		$api_client      = new Client( $this->config );
+		$connection_data = $this->get_meta( $this->config->config_id, 'upi_qr_mobikwik_connection_data' );
+		$connection_data = json_decode( $connection_data, true );
+		$api_client->get_wallet_history( $connection_data );
 	}
 }

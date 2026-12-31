@@ -21,6 +21,7 @@ class Config extends Config_UPIQR {
 
 	public $csrf_token;
 	public $bharatpe_session;
+	public $xsrf_token;
 	public $uuid;
 	public $phone_number;
 }

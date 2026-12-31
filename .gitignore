@@ -26,6 +26,7 @@ vendor/
 
 # PHPUnit
 /phpunit.xml
+/.phpunit.result.cache
 
 # PHPCS
 /phpcs.xml

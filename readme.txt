@@ -2,9 +2,9 @@
 Contributors: knitpay, GautamMKGarg
 Tags: payments, knit pay, upi, qr code, woocommerce
 Requires at least: 6.5
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.9.2.0
+Stable tag: 1.9.5.1
 License: GPL-3.0-or-later
 
 Knit Pay UPI simplifies UPI QR code integration for your website and updates the payment status as soon as your customer completes the transaction.
@@ -86,7 +86,7 @@ Knit Pay UPI simplifies UPI QR code integration for your website and seamlessly 
 
 ### Pricing
 
-There is a free transaction quota, after which there will be a transaction fees for each successful transaction. Kindly visit [RapidAPI](https://rapidapi.com/knitpay/api/knit-pay-upi) for more details on pricing.
+There is a free payment request quota, after which there will be a fee for each payment request. A payment request is counted when the customer reaches the payment screen. Kindly visit [RapidAPI](https://rapidapi.com/knitpay/api/knit-pay-upi/pricing) for more details on pricing.
 
 [Contact Us for Custom Plans](https://www.knitpay.org/contact-us/)
 
@@ -133,7 +133,10 @@ Please [click here](https://plugins.trac.wordpress.org/log/knit-pay-upi/tags?ver
 No, Knit Pay UPI only collects essential transaction details for payment processing and does not collect any personal data of customers.
 
 = How does the "pay as you go" model work? =
-Store owners can enjoy some free usage of Knit Pay UPI, and after reaching the free usage quota, they will be required to pay a certain amount per successful transaction for continued support. This is managed by RapidAPI.
+Store owners can enjoy some free usage of Knit Pay UPI. After reaching the free payment request quota, they will be required to pay for each payment request for continued support. A payment request is counted when the customer reaches the payment screen. This is managed by RapidAPI.
+
+= Where do I report security bugs found in this plugin? =
+Please report security bugs found in the source code of the undefined plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/7ce5e47b-9cc5-44c3-9251-f94204ad7b1c). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Screenshots ==
 

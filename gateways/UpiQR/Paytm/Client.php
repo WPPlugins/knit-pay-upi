@@ -5,19 +5,19 @@ namespace KnitPayUPI\Gateways\UpiQR\Paytm;
 use Exception;
 
 /**
- * Title: PhonePe for Business API
+ * Title: Paytm for Business Client
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
  * @version 1.0.0
  * @since   1.0.0
  */
-class API {
+class Client {
 	const CONNECTION_TIMEOUT = 10;
 
 	public static function get_order_status( $data ) {
 		$response = wp_remote_get(
-			'https://securegw.paytm.in/order/status?' . $data,
+			'https://securegw.paytm.in/order/status/?' . $data,
 			[
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]

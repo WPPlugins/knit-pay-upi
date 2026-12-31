@@ -8,6 +8,8 @@ use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use WP_Query;
 use Pronamic\WordPress\Pay\Core\Util as Core_Util;
 use Pronamic\WordPress\Pay\Plugin;
+use Pronamic\WordPress\Html\Element;
+use KnitPay\Utils as KnitPayUtils;
 use Exception;
 use KnitPay\Gateways\UpiQR\Integration as UPI_Integration;
 
@@ -24,6 +26,14 @@ class KnitPayUPIIntegration extends UPI_Integration {
 	private $terms_url;
 	private $refresh_connection;
 	private $short_id;
+
+	/**
+	 * Cached gateway config, set by child gateways in get_login_logout_fields()
+	 * or get_setup_settings_fields() for use in is_connected() and field callbacks.
+	 *
+	 * @var Config|null
+	 */
+	protected $config;
 
 	/**
 	 * Construct UPI QR integration.
@@ -143,9 +153,22 @@ class KnitPayUPIIntegration extends UPI_Integration {
 		return $fields;
 	}
 
-	protected function get_connection_status_field( $fields ) {
+	/**
+	 * Render the "Connected" status field and check the connection.
+	 *
+	 * Calls is_connected() once to verify the connection. On success, adds a ✓
+	 * field. On failure, adds a ✗ field and shows an error admin notice.
+	 *
+	 * @param array       $fields             Settings fields array.
+	 * @param bool|null   &$is_connected_out  Set to true on success, false on failure.
+	 * @param string      $error_message      Optional extra guidance appended to the error notice.
+	 * @return array Updated $fields with the Connected field added.
+	 */
+	protected function get_connection_status_field( $fields, &$is_connected_out = null, $error_message = '' ) {
 		try {
 			$this->is_connected();
+
+			$is_connected_out = true;
 
 			$fields[] = [
 				'section'  => 'general',
@@ -156,6 +179,8 @@ class KnitPayUPIIntegration extends UPI_Integration {
 				},
 			];
 		} catch ( Exception $e ) {
+			$is_connected_out = false;
+
 			$fields[] = [
 				'section'  => 'general',
 				'type'     => 'custom',
@@ -166,6 +191,12 @@ class KnitPayUPIIntegration extends UPI_Integration {
 			];
 
 			$message = '<strong>Knit Pay</strong> - The connection to ' . $this->gateway_name . ' could not be established.';
+			if ( ! empty( $error_message ) ) {
+				$message .= ' ' . $error_message;
+			}
+			if ( $e->getMessage() ) {
+				$message .= ' ' . $e->getMessage();
+			}
 			wp_admin_notice( $message, [ 'type' => 'error' ] );
 		}
 
@@ -267,6 +298,128 @@ class KnitPayUPIIntegration extends UPI_Integration {
 	}
 
 	/**
+	 * Render the phone number input + Send OTP button field.
+	 *
+	 * Shared by OTP-based UPI gateways (BharatPe, PhonePe, HDFC, Freecharge)
+	 * to eliminate duplicated field rendering code.
+	 *
+	 * @param array  $field       Field definition.
+	 * @param string $meta_suffix Suffix for the meta key (e.g. 'bharatpe', 'phonepe').
+	 * @param string $help_text   Help text displayed below the field.
+	 * @return void
+	 */
+	protected function render_phone_otp_field( $field, $meta_suffix, $help_text ) {
+		$config_id = KnitPayUtils::get_gateway_config_id();
+
+		$input_phone_number = new Element(
+			'input',
+			[
+				'id'        => '_pronamic_gateway_upi_qr_' . $meta_suffix . '_phone_number',
+				'name'      => '_pronamic_gateway_upi_qr_' . $meta_suffix . '_phone_number',
+				'type'      => 'text',
+				'value'     => $this->get_meta( $config_id, 'upi_qr_' . $meta_suffix . '_phone_number' ),
+				'inputmode' => 'numeric',
+				'pattern'   => '\d*',
+			]
+		);
+		$input_phone_number->output();
+
+		$button_send_otp           = new Element(
+			'a',
+			[
+				'id'    => 'knit-pay-upi-send-phone-otp',
+				'class' => 'button button-primary button-large',
+				'role'  => 'button',
+			]
+		);
+		$button_send_otp->children = [ 'Click to Send OTP' ];
+		$button_send_otp->output();
+
+		printf( '<br>%s', esc_html( $help_text ) );
+	}
+
+	/**
+	 * Render the OTP input + Submit OTP button field.
+	 *
+	 * Shared by OTP-based UPI gateways (BharatPe, PhonePe, HDFC, Freecharge)
+	 * to eliminate duplicated field rendering code.
+	 *
+	 * @param array  $field       Field definition.
+	 * @param string $meta_suffix Suffix for the meta key (e.g. 'bharatpe', 'phonepe').
+	 * @param string $help_text   Help text displayed below the field.
+	 * @return void
+	 */
+	protected function render_otp_submit_field( $field, $meta_suffix, $help_text ) {
+		$input_otp = new Element(
+			'input',
+			[
+				'id'        => '_pronamic_gateway_upi_qr_' . $meta_suffix . '_otp',
+				'name'      => '_pronamic_gateway_upi_qr_' . $meta_suffix . '_otp',
+				'type'      => 'text',
+				'inputmode' => 'numeric',
+				'pattern'   => '\d*',
+			]
+		);
+		$input_otp->output();
+
+		$button_submit_otp           = new Element(
+			'a',
+			[
+				'id'    => 'knit-pay-upi-submit-otp',
+				'class' => 'button button-primary button-large',
+				'role'  => 'button',
+			]
+		);
+		$button_submit_otp->children = [ 'Submit OTP' ];
+		$button_submit_otp->output();
+
+		printf( '<br>%s', esc_html( $help_text ) );
+	}
+
+	/**
+	 * Render the shared OTP admin script with gateway-specific configuration.
+	 *
+	 * Replaces the per-gateway admin.js files with a single shared script.
+	 * Outputs an inline config object + script tag, matching the original
+	 * per-gateway approach of echoing a <script> tag directly (so it works
+	 * regardless of when the settings field callback renders).
+	 *
+	 * @param string $meta_suffix Suffix for the meta key (e.g. 'bharatpe', 'phonepe').
+	 * @param int    $otp_length   Required OTP length for validation (e.g. 4, 5, 6).
+	 * @param string $phone_role   Role label for phone alert message (e.g. 'supervisor', 'cashier', '').
+	 * @return void
+	 */
+	protected function enqueue_otp_admin_script( $meta_suffix, $otp_length, $phone_role = '' ) {
+		if ( ! empty( $phone_role ) ) {
+			$phone_alert_msg = sprintf( 'Please enter a valid 10 digit %s phone number (without +91)', $phone_role );
+		} else {
+			$phone_alert_msg = 'Please enter a valid 10 digit phone number (without +91)';
+		}
+
+		$config = [
+			'phoneInputId'   => '_pronamic_gateway_upi_qr_' . $meta_suffix . '_phone_number',
+			'otpInputId'     => '_pronamic_gateway_upi_qr_' . $meta_suffix . '_otp',
+			'sendOtpBtnId'   => 'knit-pay-upi-send-phone-otp',
+			'submitOtpBtnId' => 'knit-pay-upi-submit-otp',
+			'phoneMaxLength' => 10,
+			'otpMaxLength'   => $otp_length,
+			'otpLength'      => $otp_length,
+			'phoneAlertMsg'  => $phone_alert_msg,
+			'otpAlertMsg'    => sprintf( 'Please enter a valid %d digit OTP', $otp_length ),
+		];
+
+		printf(
+			'<script>window.knit_pay_upi_otp_admin = %s;</script>',
+			wp_json_encode( $config )
+		);
+
+		printf(
+			'<script src="%s"></script>',
+			esc_url( KNIT_PAY_UPI_URL . '/assets/js/otp-admin.js' )
+		);
+	}
+
+	/**
 	 * Get gateway.
 	 *
 	 * Dynamically instantiates the Gateway class from the child class namespace if it exists,
@@ -292,5 +445,44 @@ class KnitPayUPIIntegration extends UPI_Integration {
 
 		// Fallback to base Gateway class
 		return new Gateway( $this->get_config( $config_id ) );
+	}
+
+	/**
+	 * Generate a random lowercase hexadecimal string.
+	 *
+	 * Used by UPI gateways (PhonePe, HDFC) to generate fake device fingerprints
+	 * and device IDs that mimic real Android device identifiers (which are hex).
+	 * Do NOT replace with wp_generate_password() — the hex format (0-9a-f) is
+	 * intentional and expected by the UPI APIs.
+	 *
+	 * @param int $length Number of characters to generate.
+	 * @return string Random hex string (e.g. 'a3f2c9b8e1d4...').
+	 */
+	protected static function generate_random_string( $length = 16 ) {
+		$characters    = '0123456789abcdef';
+		$random_string = '';
+
+		for ( $i = 0; $i < $length; $i++ ) {
+			$random_string .= $characters[ rand( 0, strlen( $characters ) - 1 ) ];
+		}
+
+		return $random_string;
+	}
+
+	/**
+	 * Generate a random numeric string.
+	 *
+	 * Used by PhonePe to generate random numbers for SHA-256 hashing in
+	 * fingerprint construction.
+	 *
+	 * @param int $length Number of digits to generate.
+	 * @return string Random numeric string (e.g. '3847261850...').
+	 */
+	protected static function generate_random_number( $length ) {
+		$str = '';
+		for ( $i = 0; $i < $length; $i++ ) {
+			$str .= mt_rand( 0, 9 );
+		}
+		return $str;
 	}
 }

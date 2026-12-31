@@ -73,7 +73,9 @@ class Gateway extends KnitPayUPIGateway {
 	 *            Payment.
 	 */
 	public function update_status( Payment $payment ) {
-		parent::update_status( $payment );
+		if ( parent::update_status( $payment ) ) {
+			return;
+		}
 
 		if ( ! empty( $_POST['knit_pay_utr'] ) ) {
 			$knit_pay_utr = sanitize_text_field( $_POST['knit_pay_utr'] );

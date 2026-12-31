@@ -106,41 +106,16 @@ class Integration extends KnitPayUPIIntegration {
 		// Connection Status.
 		$config_id = KnitPayUtils::get_gateway_config_id();
 		if ( ! empty( $config_id ) ) {
-			$config = $this->get_config( $config_id );
+			$this->config = $this->get_config( $config_id );
 		}
 
 		// Already connected, check status.
-		if ( isset( $config ) && is_array( $config->cookies ) && ! empty( $config->merchant_id ) ) {
-			try {
-				$api_client = new Client( $config );
-				$api_client->check_connection();
+		if ( isset( $this->config ) && is_array( $this->config->cookies ) && ! empty( $this->config->merchant_id ) ) {
+			$fields = $this->get_connection_status_field( $fields, $is_connected, 'Please ensure that the provided merchant ID and cookies are accurate.' );
 
-				$fields[] = [
-					'section'  => 'general',
-					'type'     => 'custom',
-					'title'    => 'Connected',
-					'callback' => function () {
-						echo '<span class="dashicons dashicons-yes"></span>';
-					},
-				];
-			} catch ( Exception $e ) {
-				$fields[] = [
-					'section'  => 'general',
-					'type'     => 'custom',
-					'title'    => 'Connected',
-					'callback' => function () {
-						echo '<span class="dashicons dashicons-no"></span>';
-					},
-				];
-				
-				$message  = '<strong>Knit Pay</strong> - The connection to GPay could not be established. Please ensure that the provided merchant ID and cookies are accurate.';
-				$message .= ' ' . $e->getMessage();
-
-				wp_admin_notice( $message, [ 'type' => 'error' ] );
-				return $fields;
+			if ( $is_connected ) {
+				$fields = parent::get_setup_settings_fields( $fields );
 			}
-			
-			$fields = parent::get_setup_settings_fields( $fields );
 
 			return $fields;
 		}
@@ -174,6 +149,8 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function save_post( $config_id ) {
+		parent::save_post( $config_id );
+
 		if ( ! defined( 'KNIT_PAY_UPI_GPAY_BIZ' ) ) {
 			$this->knit_pay_post_save_notice( 'Google Pay Business is not connected. Contact us for the integration assistance.' );
 			return;
@@ -259,5 +236,10 @@ class Integration extends KnitPayUPIIntegration {
 		delete_transient( 'knit_pay_upi_gpay_rotate_cookies_' . $config_id );
 		
 		as_unschedule_all_actions( 'knit_pay_upi_gpaybiz_refresh_connection', [ 'config_id' => $config_id ], 'knit-pay-upi' );
+	}
+
+	protected function is_connected() {
+		$api_client = new Client( $this->config );
+		$api_client->check_connection();
 	}
 }

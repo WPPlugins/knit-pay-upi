@@ -15,7 +15,6 @@ use KnitPayUPI\Gateways\UpiQR\KnitPayUPIIntegration;
  * @since   1.9.0.0
  */
 class Integration extends KnitPayUPIIntegration {
-	private $config;
 
 	/**
 	 * Construct Tata Neu Business integration.
@@ -102,6 +101,8 @@ class Integration extends KnitPayUPIIntegration {
 	 * @return void
 	 */
 	public function save_post( $config_id ) {
+		parent::save_post( $config_id );
+
 		$config = $this->get_config( $config_id );
 
 		// Don't do anything if already connected.

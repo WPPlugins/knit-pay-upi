@@ -5,7 +5,7 @@ namespace KnitPayUPI\Gateways\UpiQR\Paytm;
 use KnitPayUPI\Gateways\UpiQR\KnitPayUPIIntegration;
 
 /**
- * Title: PhonePe for Business Integration
+ * Title: Paytm for Business Integration
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay

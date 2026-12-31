@@ -26,7 +26,7 @@ class Gateway extends KnitPayUPIGateway {
 
 		$this->add_support( 'bulk_payment_status_request' );
 
-		$this->api = new API( $config );
+		$this->api = new Client( $config );
 	}
 	
 	/**

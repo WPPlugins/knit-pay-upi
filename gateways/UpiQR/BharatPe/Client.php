@@ -2,7 +2,7 @@
 
 namespace KnitPayUPI\Gateways\UpiQR\BharatPe;
 
-use Pronamic\WordPress\Http\Facades\Http;
+use KnitPayUPI\Gateways\UpiQR\RemoteApiClient;
 use Exception;
 
 /**
@@ -15,11 +15,23 @@ defined( 'ABSPATH' ) || exit();
  * Copyright: 2020-2026 Knit Pay
  *
  * @author  Knit Pay
- * @version 1.6.1.0
+ * @version 1.9.5.0
  * @since   1.3.0.0
  */
 class Client {
+	const BASE_URL = 'https://business.bharatpe.in/';
+
+	const API_BASE_URL = 'https://api-enterprise.bharatpe.in/';
+
+	const MERCHANT_API_URL = 'https://api-merchant.bharatpe.in/';
+
 	const CONNECTION_TIMEOUT = 20;
+
+	const ERROR_SESSION_EXPIRED = 401;
+
+	const LOGIN_JOURNEY = 'LOGIN_GENERATE_OTP';
+
+	const APP_VERSION = '2.9.14';
 
 	private $config;
 
@@ -27,61 +39,54 @@ class Client {
 		$this->config = $config;
 	}
 
-	public function init_session() {
+	public function init_session( $preserve_session = false ) {
 		$response = wp_remote_get(
-			'https://enterprise.bharatpe.in/',
+			self::API_BASE_URL . 'api/v3/auth/csrf',
 			[
+				'headers' => $this->get_api_headers(),
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]
 		);
-		$html     = wp_remote_retrieve_body( $response );
 
-		if ( empty( $html ) ) {
-			throw new Exception( 'Could not retrieve CSRF token.' );
-		}
-
-		// Use DOMDocument to parse HTML and get csrf-token
-		$doc = new \DOMDocument();
-		@$doc->loadHTML( $html ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		$metas = $doc->getElementsByTagName( 'meta' );
-
-		$csrf_token = '';
-		foreach ( $metas as $meta ) {
-			if ( $meta->getAttribute( 'name' ) === 'csrf-token' ) {
-				$csrf_token = $meta->getAttribute( 'content' );
-				break;
-			}
-		}
+		$result     = json_decode( wp_remote_retrieve_body( $response ) );
+		$csrf_token = $result->pat ?? '';
 
 		if ( empty( $csrf_token ) ) {
-			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_integration_mode', 'manual' );
-			throw new Exception( 'Connection in automatic mode failed, switching to manual mode.' );
+			if ( ! $preserve_session ) {
+				update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_integration_mode', 'manual' );
+				throw new Exception( 'Connection in automatic mode failed, switching to manual mode.' );
+			}
+
+			throw new Exception( 'Could not refresh the BharatPe session. Please try again.' );
 		}
 
-		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
+		$this->config->csrf_token = $csrf_token;
 
-		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session', $bharatpe_session );
 		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_csrf_token', $csrf_token );
 	}
 
 	public function request_otp() {
 		$response = wp_remote_post(
-			'https://enterprise.bharatpe.in/v1/api/user/requestotp',
+			self::API_BASE_URL . 'api/v3/auth/request-otp',
 			[
-				'body'    => [
-					'mobile' => $this->config->phone_number,
-					'_token' => $this->config->csrf_token,
-				],
-				'cookies' => $this->get_cookies(),
+				'body'    => wp_json_encode(
+					[
+						'mobile'  => $this->config->phone_number,
+						'journey' => self::LOGIN_JOURNEY,
+					]
+				),
+				'headers' => $this->get_api_headers( [ 'x-csrf-token' => $this->config->csrf_token ] ),
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]
 		);
-		$result   = wp_remote_retrieve_body( $response );
 
-		$result = json_decode( $result );
+		$status_code = wp_remote_retrieve_response_code( $response );
 
-		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
-		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session', $bharatpe_session );
+		if ( in_array( $status_code, [ 401, 403, 419 ], true ) ) {
+			throw new Exception( 'BharatPe session expired.', self::ERROR_SESSION_EXPIRED );
+		}
+
+		$result = json_decode( wp_remote_retrieve_body( $response ) );
 
 		if ( isset( $result->success ) && $result->success ) {
 			return $result;
@@ -94,24 +99,34 @@ class Client {
 
 	public function verify_otp( $otp ) {
 		$response = wp_remote_post(
-			'https://enterprise.bharatpe.in/v1/api/user/verifyotp',
+			self::API_BASE_URL . 'api/v3/auth/verify-otp',
 			[
-				'body'    => [
-					'mobile' => $this->config->phone_number,
-					'uuid'   => $this->config->uuid,
-					'otp'    => $otp,
-					'_token' => $this->config->csrf_token,
-				],
-				'cookies' => $this->get_cookies(),
+				'body'    => wp_json_encode(
+					[
+						'mobile'      => $this->config->phone_number,
+						'otp'         => $otp,
+						'uuid'        => $this->config->uuid,
+						'journey'     => self::LOGIN_JOURNEY,
+						'appVersion'  => self::APP_VERSION,
+						'deviceInfo'  => [
+							'deviceId' => $this->get_device_id(),
+							'platform' => 'web',
+							'version'  => '1',
+						],
+					]
+				),
+				'headers' => $this->get_api_headers( [ 'x-csrf-token' => $this->config->csrf_token ] ),
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]
 		);
-		$result   = wp_remote_retrieve_body( $response );
 
-		$result = json_decode( $result );
+		$status_code = wp_remote_retrieve_response_code( $response );
 
-		$bharatpe_session = wp_remote_retrieve_cookie( $response, 'bharatpe_session' );
-		update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_bharatpe_session', $bharatpe_session );
+		if ( in_array( $status_code, [ 401, 403, 419 ], true ) ) {
+			throw new Exception( 'BharatPe session expired.', self::ERROR_SESSION_EXPIRED );
+		}
+
+		$result = json_decode( wp_remote_retrieve_body( $response ) );
 
 		if ( isset( $result->success ) && $result->success ) {
 			return $result;
@@ -124,20 +139,50 @@ class Client {
 
 	public function get_user_info() {
 		$response = wp_remote_get(
-			'https://enterprise.bharatpe.in/v1/api/userInfo',
+			self::API_BASE_URL . 'api/v3/user/info',
 			[
-				'cookies' => $this->get_cookies(),
+				'headers' => $this->get_api_headers( [ 'token' => 'Bearer ' . $this->config->token ] ),
 				'timeout' => self::CONNECTION_TIMEOUT,
 			]
 		);
-		$result   = wp_remote_retrieve_body( $response );
-
-		$result = json_decode( $result );
+		$result   = json_decode( wp_remote_retrieve_body( $response ) );
 
 		if ( ! isset( $result ) ) {
 			throw new Exception( 'Something went wrong. Please try again later.' );
 		} elseif ( isset( $result->success ) && $result->success ) {
+			if ( empty( $result->data->businessName ) ) {
+				try {
+					$merchant_info = $this->get_merchant_info();
+					if ( ! empty( $merchant_info->businessName ) ) {
+						$result->data->businessName = $merchant_info->businessName;
+					}
+				} catch ( Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+					// It's okay if we don't get the business name.
+				}
+			}
+
 			return $result;
+		} elseif ( property_exists( $result, 'message' ) ) {
+			throw new Exception( $result->message );
+		}
+
+		throw new Exception( 'Something went wrong. Please try again later.' );
+	}
+
+	public function get_merchant_info() {
+		$response = wp_remote_get(
+			self::MERCHANT_API_URL . 'merchant/v3/getmerchantinfo',
+			[
+				'headers' => $this->get_api_headers( [ 'token' => $this->config->token ] ),
+				'timeout' => self::CONNECTION_TIMEOUT,
+			]
+		);
+		$result   = json_decode( wp_remote_retrieve_body( $response ) );
+
+		if ( ! isset( $result ) ) {
+			throw new Exception( 'Something went wrong. Please try again later.' );
+		} elseif ( ! empty( $result->status ) && ! empty( $result->data ) ) {
+			return $result->data;
 		} elseif ( property_exists( $result, 'message' ) ) {
 			throw new Exception( $result->message );
 		}
@@ -230,28 +275,7 @@ class Client {
 			],
 		];
 
-		\KnitPayPro::check_knit_pay_pro_setup();
-
-		$response = Http::post(
-			\KNIT_PAY_UPI_RAPIDAPI_BASE_URL . 'payments/upi/request',
-			[
-				'body'    => wp_json_encode( $data ),
-				'headers' => [
-					'X-RapidAPI-Host' => \KNIT_PAY_UPI_RAPIDAPI_HOST,
-					'X-RapidAPI-Key'  => get_option( 'knit_pay_pro_setup_rapidapi_key' ),
-				],
-				'timeout' => self::CONNECTION_TIMEOUT,
-			]
-		);
-
-		$result = $response->json();
-
-		if ( '403' === (string) $response->status() ) {
-			$api_link = ' https://rapidapi.com/knitpay/api/knit-pay-upi/pricing';
-			throw new Exception( 'RapidAPI Error: ' . $result->message . $api_link );
-		} elseif ( '200' !== (string) $response->status() ) {
-			throw new Exception( 'RapidAPI Error: ' . $result->message );
-		}
+		$result = RemoteApiClient::request( $data, self::CONNECTION_TIMEOUT );
 
 		return $result->data->bharat_pe_data;
 	}
@@ -262,7 +286,26 @@ class Client {
 		];
 	}
 
-	private function get_cookies() {
-		return [ $this->config->bharatpe_session ];
+	private function get_device_id() {
+		$device_id = get_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_device_id', true );
+
+		if ( empty( $device_id ) ) {
+			$device_id = str_replace( '-', '', wp_generate_uuid4() );
+			update_post_meta( $this->config->config_id, '_pronamic_gateway_upi_qr_bharatpe_device_id', $device_id );
+		}
+
+		return $device_id;
+	}
+
+	private function get_api_headers( $extra_headers = [] ) {
+		return array_merge(
+			[
+				'Accept'       => 'application/json, text/plain, */*',
+				'Content-Type' => 'application/json',
+				'Referer'      => self::BASE_URL,
+				'Origin'       => untrailingslashit( self::BASE_URL ),
+			],
+			$extra_headers
+		);
 	}
 }
